@@ -510,10 +510,10 @@
       var pn = $("access-note");
       pn.appendChild(el("strong", null, "Free pass: "));
       pn.appendChild(document.createTextNode("you have the full board until " + until + ". "));
-      var sa = el("a", "link", "Subscribe for $500 a month"); sa.href = "subscribe"; pn.appendChild(sa);
-      pn.appendChild(document.createTextNode(" to keep it, or "));
-      var ca = el("a", "link", "create a free account"); ca.href = "/#signup"; pn.appendChild(ca);
-      pn.appendChild(document.createTextNode(" to keep a watchlist and save what you buy."));
+      var ca = el("a", "link", "Create a free account"); ca.href = "/#signup"; pn.appendChild(ca);
+      pn.appendChild(document.createTextNode(" to keep the full board free until March 14, 2027, with a watchlist and your buy box. After that it is "));
+      var sa = el("a", "link", "$500 a month"); sa.href = "subscribe"; pn.appendChild(sa);
+      pn.appendChild(document.createTextNode("."));
       pn.hidden = false;
       var mailed = false; try { mailed = localStorage.getItem("sb_daily_email") === "1"; } catch (e) {}
       if (!mailed) $("mail-board").hidden = false;

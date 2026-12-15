@@ -78,6 +78,10 @@ import { lookup } from "./lookup.js";
 import { publicGame, sitemap } from "./gpage.js";
 
 const FREE_MS = 24 * 60 * 60 * 1000;
+// Launch offer: every account has full access, free, until the end of Mar 14, 2027 (Pacific).
+// After that date Math.max() below stops mattering and accounts run on their own dates again.
+const PROMO_UNTIL = Date.UTC(2027, 2, 15, 7, 0, 0);
+const PROMO_LABEL = "March 14, 2027";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LINK_MS = 7 * DAY_MS; // how long a password link from the admin page works
 const SESSION_COOKIE = "sb_session";
@@ -318,7 +322,7 @@ function dailyEmail(today, origin, d, final) {
     lines.push("   " + gameUrl(p.pid), "");
   });
   lines.push("The full board has all " + today.total + " games, with prices, red flags and how to reach each owner:", origin + "/board", "");
-  if (!d.member) lines.push(final ? "That was the last of your free week. To keep the daily board, subscribe for $500 a month: " + origin + "/subscribe" : "These emails are free until " + until + ". To keep the full board every day, subscribe: " + origin + "/subscribe", "");
+  if (!d.member) lines.push(final ? "That was the last of your free week. The full board is free with an account until " + PROMO_LABEL + ", then $500 a month: " + origin + "/subscribe" : "These emails are free until " + until + ". The full board is free with an account until " + PROMO_LABEL + ": " + origin + "/subscribe", "");
   lines.push("Gautam Prasanna", "Spawnbook, spawnbook.com", "", ADDRESS, "Unsubscribe: " + unsub);
   return {
     to: d.email,
@@ -794,7 +798,7 @@ async function signup(request, env, ctx) {
   // An account runs on the same free day as the browser's pass: it doesn't add another one.
   const t = await readTrial(request, env);
   const now = Date.now();
-  const until = t ? t.until : now + FREE_MS;
+  const until = Math.max(t ? t.until : now + FREE_MS, PROMO_UNTIL);
   const token = randomToken();
   const r = await call(env, "signup", { email, name, company, role, password: pw, token, until, ref: /^[a-z0-9]{6,16}$/.test(ref) ? ref : null });
   if (r.exists) return redirect("/signin?e=exists" + (dev && nextOk ? "&next=" + encodeURIComponent(next) : ""));
@@ -942,7 +946,7 @@ async function googleFinish(request, env, ctx) {
   const t = await readTrial(request, env);
   const now = Date.now();
   const token = randomToken();
-  const r = await call(env, "google-finish", { hash: await sha256(pend), name, company, role, token, until: t ? t.until : now + FREE_MS });
+  const r = await call(env, "google-finish", { hash: await sha256(pend), name, company, role, token, until: Math.max(t ? t.until : now + FREE_MS, PROMO_UNTIL) });
   if (!r.ok) return redirect("/signin?e=google-expired", { "Set-Cookie": CLEAR_GNEW });
   if (r.created) track(env, ctx, "signup", r.email, company || (dev ? "free plan" : ""));
   const headers = new Headers({ Location: nextPath(r.next || "", r.until), "Cache-Control": "no-store" });
@@ -2479,6 +2483,7 @@ export class Store {
     this.sql.exec("CREATE TABLE IF NOT EXISTS alerts (email TEXT PRIMARY KEY, state TEXT NOT NULL DEFAULT 'on', token TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, last_sent TEXT, sends INTEGER NOT NULL DEFAULT 0)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS alert_sent (email TEXT NOT NULL, pid INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (email, pid))");
     this.seedOwner();
+    this.extendForPromo();
   }
 
   // One piece of an owner's upload. Pieces live in a separate object for each lead ("files-<lead>"),
@@ -2509,6 +2514,15 @@ export class Store {
   alertsOn(email) {
     const r = this.sql.exec("SELECT state FROM alerts WHERE email = ?", email).toArray()[0];
     return !r || r.state === "on";
+  }
+
+  // One time only: bring every existing account up to the end of the launch offer. A kv flag stops it
+  // running again, so ending someone's access from the admin page later still sticks.
+  extendForPromo() {
+    if (Date.now() >= PROMO_UNTIL) return;
+    if (this.sql.exec("SELECT v FROM kv WHERE k = ?", "promo_2026_12").toArray().length) return;
+    this.sql.exec("UPDATE signups SET access_until = ? WHERE access_until < ?", PROMO_UNTIL, PROMO_UNTIL);
+    this.sql.exec("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)", "promo_2026_12", String(Date.now()));
   }
 
   seedOwner() {
