@@ -62,7 +62,7 @@
 //   GET  /api/file?f=       an uploaded file: for the admin, and for a buyer once the lead is sent to them
 //   /admin                  accounts and access, behind the ADMIN_KEY secret (off until it's set)
 //   /admin/leads            finding games for each buyer, asking owners, verifying and sending leads
-//   /auxtract, /auxtract/api/judge, /auxtract/api/deezer
+//   /auxtract, /auxtract/api/deezer, /auxtract/api/report, /admin/auxtract (song reports)
 //                           Auxtract, a music game on trial here before it moves to auxtract.com (worker/auxtract.js)
 //
 // Once a day (the cron in wrangler.jsonc) the Worker also runs a check that adds new games for each
@@ -78,7 +78,8 @@
 import "../public/valuation.js";
 import { lookup } from "./lookup.js";
 import { publicGame, sitemap } from "./gpage.js";
-import { auxtractApi } from "./auxtract.js";
+import { auxtractApi, auxtractReports, auxtractReportDone } from "./auxtract.js";
+export { AuxReports } from "./auxtract.js";
 
 const FREE_MS = 24 * 60 * 60 * 1000;
 // Launch offer: every account has full access, free, until the end of Mar 14, 2027 (Pacific).
@@ -1627,6 +1628,20 @@ async function linkPage(env, url, email, intro) {
   return page("Password link", `<h1 class="head">Password link</h1><p>${intro}</p><p>Send this link to <strong>${esc(email)}</strong>. It works once, for 7 days, and lets them choose their own password. It won't be shown again, so copy it now.</p><p class="linkbox">${esc(link)}</p><p><a class="button" href="mailto:${esc(email)}?subject=${encodeURIComponent("Your Spawnbook sign-in")}&body=${encodeURIComponent("Hi,\n\nUse this link to choose your password for Spawnbook. It works once, for the next 7 days:\n\n" + link + "\n\nAfter that, sign in any time at " + url.origin + "/signin with your email and that password.\n\nGautam")}">Email it to them</a> <a class="button quiet" href="/admin">Back to accounts</a></p>`);
 }
 
+// Auxtract's "We missed a song?" reports, newest first; open ones above the ones marked done.
+async function adminAuxtract(request, env) {
+  if (request.method === "POST") {
+    const form = await request.formData();
+    await auxtractReportDone(env, Number(form.get("id")));
+    return redirect("/admin/auxtract");
+  }
+  const rows = await auxtractReports(env);
+  const KIND = { higher: "Should score higher", missing: "Not in the search", lower: "Scored too high" };
+  const list = rows.map((r) => `<tr${r.done ? ' style="opacity:.5"' : ""}><td>${new Date(r.at).toISOString().slice(0, 10)}</td><td>${esc(r.prompt || "(another prompt)")}${r.prompt_id >= 0 ? " <small>#" + r.prompt_id + "</small>" : ""}</td><td><strong>${esc(r.song)}</strong>${r.artist ? "<br>" + esc(r.artist) : ""}</td><td>${KIND[r.kind] || esc(r.kind)}</td><td>${esc(r.note)}</td><td>${r.done ? "Done" : `<form method="post"><input type="hidden" name="id" value="${r.id}"><button class="button quiet" type="submit">Mark done</button></form>`}</td></tr>`).join("");
+  const open = rows.filter((r) => !r.done).length;
+  return page("Auxtract song reports", `<h1 class="head">Auxtract song reports</h1><p>${open} open. These come from "We missed a song?" on spawnbook.com/auxtract. Fixes go into the answer key in the Auxtract source.</p>${rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Prompt</th><th>Song</th><th>What happened</th><th>Note</th><th></th></tr></thead><tbody>${list}</tbody></table></div>` : "<p>No reports yet.</p>"}<p><a class="button quiet" href="/admin">Back to accounts</a></p>`);
+}
+
 async function admin(request, env, url, path) {
   if (!env.ADMIN_KEY) {
     return page("Admin", `<h1 class="head">Admin is off</h1><p>To turn this page on, add a secret named ADMIN_KEY to the spawnbook Worker in Cloudflare (Settings, then Variables and Secrets). Its value is the password for this page.</p>`);
@@ -1646,6 +1661,7 @@ async function admin(request, env, url, path) {
     return page("Admin sign-in", `<h1 class="head">Accounts</h1><form method="post" action="/admin/login" class="stack"><label for="k">Admin password</label><input type="password" id="k" name="key" autocomplete="current-password" required><div><button class="button" type="submit">Sign in</button></div>${bad}</form>`);
   }
 
+  if (path === "/admin/auxtract") return adminAuxtract(request, env);
   if (path === "/admin/leads" || path.startsWith("/admin/leads/")) return adminLeads(request, env, url, path);
   if (path === "/admin/activity" || path === "/admin/picks/send" || path === "/admin/alerts/send") return adminActivity(request, env, url, path);
 

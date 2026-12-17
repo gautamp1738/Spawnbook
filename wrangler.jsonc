@@ -12,9 +12,10 @@
   },
   // Sign-ups and sign-in sessions, stored in SQLite inside a Durable Object.
   "durable_objects": {
-    "bindings": [{ "name": "STORE", "class_name": "Store" }]
+    "bindings": [{ "name": "STORE", "class_name": "Store" }, { "name": "AUX_REPORTS", "class_name": "AuxReports" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  // AuxReports: song reports from Auxtract (/auxtract), on trial here.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }, { "tag": "v2", "new_sqlite_classes": ["AuxReports"] }],
   "observability": { "enabled": true },
   // The daily leads check, at 03:23 UTC (8:23 PM Pacific in summer, 7:23 PM in winter), after the
   // daily pull has usually published.

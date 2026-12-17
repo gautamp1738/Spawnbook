@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Auxtract</title>
-<meta name="claude:search" content="Auxtract is an arcade-style daily music game: seven moments a day, you search for the song you would play from a crate of 54,000 chart songs, and Claude rates how well it fits. Every pick comes back as a record sleeve with a tier sticker, from Dead Air to Absolute Banger. Aux Battle pits two players or a whole bracket head to head, best of 3, 5 or 7. Bold sticker-style look with vinyl, speakers and equalizers.">
+<meta name="claude:search" content="Auxtract is an arcade-style daily music game: seven moments a day, you search for the song you would play from a crate of 54,000 chart songs, and an answer key built for every prompt rates how well it fits. Every pick comes back as a record sleeve with a tier sticker, from Dead Air to Absolute Banger. Aux Battle pits two players or a whole bracket head to head, best of 3, 5 or 7. Bold sticker-style look with vinyl, speakers and equalizers.">
 <meta property="og:image" content="https://spawnbook.com/auxtract/thumb.png">
-<meta name="description" content="Auxtract is a daily music game. Name the song for the moment, get judged by Claude, and battle your friends for the aux.">
+<meta name="description" content="Auxtract is a daily music game. Name the song for the moment, get scored against the answer key, and battle your friends for the aux.">
 <meta property="og:title" content="Auxtract"><meta property="og:description" content="Name the song for the moment. Read the room. Extract a banger.">
 <meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0b0b0f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b0b0f'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='%233a3a48' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ffd60a'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%230b0b0f'/%3E%3C/svg%3E">
@@ -126,12 +126,42 @@ claude-header.top{display:flex;align-items:center;gap:clamp(10px,2vw,24px);paddi
 .bigrec{position:absolute;z-index:-1;width:min(70%,420px);aspect-ratio:1;right:-17%;top:-9%}
 .bigrec svg{width:100%;height:100%;display:block}
 @media (max-width:900px){.hero{grid-template-columns:1fr}.ticket{transform:none}.bigrec{width:58%;right:-8%;top:-16%}}
+.missed{margin-top:28px;max-width:420px;background:#17171d;border:3px solid var(--cream);border-radius:18px;padding:16px 18px;color:var(--cream)}
+.missed h2{font-size:1.5rem;margin:0 0 6px;color:var(--lime)}
+.missed p{margin:0 0 12px;font-weight:600;font-size:.9375rem;line-height:1.35;color:#d9d4c7}
+.missed .btn{min-height:44px;padding:0 18px;font-size:.9375rem}
+.missed form{display:grid;gap:6px}
+.missed label{font-weight:800;font-size:.8125rem;text-transform:uppercase;margin-top:6px}
+.missed label span{font-weight:600;text-transform:none;color:#a8a497}
+.missed input,.missed select{min-height:44px;border:3px solid var(--ink);border-radius:12px;padding:0 12px;font:inherit;font-weight:600;background:var(--cream);color:var(--ink);width:100%}
+.missed .mrow{display:flex;gap:12px;align-items:center;margin-top:10px}
+.missed .mcancel{background:none;border:0;color:var(--cream);font-weight:800;text-decoration:underline;text-underline-offset:4px;cursor:pointer;min-height:44px}
+.missed .mdone{color:var(--lime);margin:8px 0 0}
 </style>
 <section class="hero on-dark" id="daily" aria-labelledby="title">
   <div>
     <h1 class="display" id="title"><span>Aux</span><span>tract</span></h1>
     <p class="tag">Name the song for the moment. Read the room. <em>Extract a banger.</em></p>
-    <div class="eqrow"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small>Judged by Claude, one track at a time.</small></div>
+    <div class="eqrow"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small>Every prompt has its own answer key.</small></div>
+    <aside class="missed" aria-labelledby="missTitle">
+      <h2 class="display" id="missTitle">We missed a song?</h2>
+      <p id="missLead">A great pick scored low, or a song isn't in the search? Let us know and we'll fix the answer key.</p>
+      <button class="btn ink" type="button" id="missOpen" aria-expanded="false" aria-controls="missForm">Let us know</button>
+      <form id="missForm" hidden>
+        <label for="missPrompt">Which prompt?</label>
+        <select id="missPrompt" name="report_prompt"></select>
+        <label for="missSong">Song</label>
+        <input id="missSong" name="report_song" maxlength="80" autocomplete="off" required>
+        <label for="missArtist">Artist</label>
+        <input id="missArtist" name="report_artist" maxlength="60" autocomplete="off">
+        <label for="missKind">What happened?</label>
+        <select id="missKind" name="report_kind"><option value="higher">It should have scored higher</option><option value="missing">It isn't in the search</option><option value="lower">It scored too high</option></select>
+        <label for="missNote">Anything else? <span>(optional)</span></label>
+        <input id="missNote" name="report_note" maxlength="200" autocomplete="off">
+        <div class="mrow"><button class="btn ink" type="submit">Send</button><button class="mcancel" type="button" id="missCancel">Cancel</button></div>
+      </form>
+      <p id="missDone" class="mdone" role="status" hidden></p>
+    </aside>
   </div>
   <div class="tkwrap"><div class="bigrec" id="heroRec" aria-hidden="true"></div>
   <article class="card ticket" aria-labelledby="dailyTitle">
@@ -576,7 +606,7 @@ footer b{font-size:2rem;color:var(--cream)}
 @media (max-width:820px){.m-blowout .bc.lose{transform:rotate(-3deg) scale(.95)}.m-clear .bc.lose{transform:scale(.97)}}
 </style>
 <section id="game" role="main" hidden aria-live="polite"></section>
-<footer id="foot"><b class="display">Auxtract</b><nav class="flinks" aria-label="Legal"><a href="#privacy">Privacy</a><a href="#terms">Terms</a></nav><span>Song search covers Billboard Hot 100 history (1958 to now) and a public Spotify dataset. Fit calls and stream counts are Claude's judgement and estimates.</span></footer>
+<footer id="foot"><b class="display">Auxtract</b><nav class="flinks" aria-label="Legal"><a href="#privacy">Privacy</a><a href="#terms">Terms</a></nav><span>Song search covers Billboard Hot 100 history (1958 to now) and a public Spotify dataset. Fit calls come from Auxtract's answer key and formula. Stream counts are estimates from public data.</span></footer>
 <noscript><p style="padding:24px">Auxtract needs JavaScript to play.</p></noscript>
 
 <script>
@@ -800,6 +830,127 @@ async function addRows(C,rows){for(let i=0;i<rows.length;i++){const r=rows[i];if
     for(const w of new Set((t+" "+a).split(" "))){if(!w||NOISE.has(w))continue;const p=C.post.get(w);if(p)p.push(id);else C.post.set(w,[id])}
     if(i%6000===5999)await new Promise(r=>setTimeout(r,0))}}
 const getJSON=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+" "+r.status);const j=await r.json();if(!Array.isArray(j))throw new Error(u+" shape");return j};
+/* the scoring machine: a hand-checked answer key per prompt, and a formula for every other song */
+/* Auxtract scoring machine. No AI: a fixed answer key per prompt, and a formula for every other song.
+   Same code runs in the game page and in the build scripts (node).
+
+   song  = {t,a,y, st (est. streams), e,v,d,ac (0-100 or -1 unknown), g (genre tags, string)}
+   recipe= {m, e:[lo,hi], v:[lo,hi], d:min, a:[lo,hi], era:[lo,hi], hard, g:[...], x:[...], k:[...]}
+   key   = {normalized "title|artist": "nails"|"strong"|"works"|"misses"}  (hand-checked verdicts)
+*/
+const MACHINE=(()=>{
+  const norm=s=>String(s||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/['\u2019`]/g,"").replace(/\s*[\(\[][^\)\]]*[\)\]]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  const SEP=/\s+(?:feat\.?|featuring|ft\.?|x|with|and|&|\+|vs\.?)\s+|,|\//i;
+  const primary=a=>norm(String(a||"").split(SEP)[0])||norm(a);
+  const keyOf=(t,a)=>norm(t)+"|"+primary(a);
+  const outside=(x,r)=>!r||x<0?0:x<r[0]?r[0]-x:x>r[1]?x-r[1]:0;
+  const hasWord=(title,w)=>(" "+norm(title)+" ").includes(" "+norm(w)+" ");
+  /* title words too common to mean anything on their own */
+  const GENERIC=new Set(["love","you","baby","night","go","new","home","good","heart","time","one","up","we","back","life","day","girl","boys","here","me","my","all","way","free","high","run","fast","sun","summer","fire","dance","party","tonight","morning","city","road","ride","drive","dream","better","last","first","fly","world","look","win","bad","alone","forever","always","sky","stars","moon"]);
+  const HOLIDAY=/\b(christmas|xmas|santa|jingle|sleigh|reindeer|mistletoe|holly|noel|feliz navidad|rudolph|frosty|snowman|hanukkah|let it snow|winter wonderland)\b/;
+
+  /* how well the song's numbers match the recipe: penalty (lower is better), bonus, and the main miss */
+  function measure(song,r){
+    const parts=[];
+    const push=(why,p)=>{if(p>0)parts.push([why,p])};
+    const eo=outside(song.e,r.e);push(song.e<(r.e||[0])[0]?"calm":"intense",eo/22);
+    const vo=outside(song.v,r.v);push(song.v<(r.v||[0])[0]?"dark":"sunny",vo/28);
+    if(r.d!=null&&song.d>=0)push("still",Math.max(0,r.d-song.d)/22);
+    const ao=outside(song.ac,r.a);push(song.ac<(r.a||[0])[0]?"produced":"unplugged",ao/35);
+    if(r.era&&song.y){const yo=song.y<r.era[0]?r.era[0]-song.y:song.y>r.era[1]?song.y-r.era[1]:0;if(yo)push(song.y<r.era[0]?"old":"new",r.hard?9:Math.min(2,yo/8))}
+    const tags=(song.g||"").split("/").filter(Boolean);
+    let bonus=0;
+    if(r.g&&tags.some(t=>r.g.includes(t)))bonus+=.6;
+    if(r.x&&tags.some(t=>r.x.includes(t)))push("genre",1);
+    const kw=!!r.k&&r.k.some(w=>!GENERIC.has(norm(w))&&hasWord(song.t,w));if(kw)bonus+=1;
+    const gmatch=!!r.g&&tags.some(t=>r.g.includes(t)),gknown=tags.length>0;
+    if(r.need&&gknown&&!gmatch)push("genre",3);
+    const festive=!r.holiday&&HOLIDAY.test(norm(song.t));if(festive)push("holiday",9);
+    const pen=parts.reduce((s,p)=>s+p[1],0);
+    parts.sort((a,b)=>b[1]-a[1]);
+    const known=song.e>=0;
+    return{pen,bonus,kw,known,gmatch,gknown,why:parts[0]?parts[0][0]:null};
+  }
+
+  /* the formula's verdict. It never says "nails": only the hand-checked key does. */
+  function formulaFit(song,r){
+    const m=measure(song,r);
+    if(r.hard&&m.why&&(m.why==="old"||m.why==="new"))return{fit:"misses",why:m.why,m};
+    if(m.why==="holiday")return{fit:"misses",why:"holiday",m};
+    if(m.why==="genre"&&m.pen>=3)return{fit:"misses",why:"genre",m};
+    if(!m.known)return{fit:m.kw&&(m.gmatch||!m.gknown)?"strong":"works",why:null,m};
+    if(m.kw&&m.pen<.4&&(m.gmatch||!m.gknown))return{fit:"strong",why:null,m};
+    if(m.pen<1)return{fit:r.base||"works",why:m.pen>.4&&!r.base?m.why:null,m};
+    return{fit:"misses",why:m.why,m};
+  }
+
+  const WHY={calm:"too laid-back",intense:"too intense",dark:"too dark",sunny:"too sunny",still:"hard to move to",produced:"too polished",unplugged:"too stripped-down",old:"from the wrong era",new:"from the wrong era",genre:"the wrong sound",holiday:"a holiday song"};
+  const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+  const pickOf=(arr,seed)=>arr[hash(seed)%arr.length];
+  const LINES={
+    nails:["{S} is exactly what {M} needs.","Can't beat {S} for {M}.","{S} for {M}? That's the one.","Nobody's topping {S} for {M}."],
+    strong:["{S} is a strong call for {M}.","{S} fits {M} really well.","Good ear: {S} suits {M}.","{S} works great for {M}."],
+    works:["{S} works for {M}, but it's a safe pick.","{S} gets the job done for {M}.","{S} fits {M} well enough.","Not bad: {S} gets by for {M}."],
+    worksWhy:["{S} mostly works for {M}, just {W}.","{S} gets by for {M}, though it's {W}.","Close: {S} is a little {W} for {M}."],
+    misses:["{S} is {W} for {M}.","{S} doesn't match {M}: it's {W}.","Wrong room: {S} is {W} for {M}."],
+    missesPlain:["{S} doesn't land for {M}.","Not the vibe for {M}.","{S} misses the mark for {M}."]
+  };
+  function verdict(fit,song,r,why){
+    const S=song.t,M=r.m,W=WHY[why]||"";
+    let set=fit==="works"&&W?LINES.worksWhy:fit==="misses"?(W?LINES.misses:LINES.missesPlain):LINES[fit];
+    const line=pickOf(set,S+"|"+M).replace("{S}",S).replace("{M}",M).replace("{W}",W);
+    return line.charAt(0).toUpperCase()+line.slice(1);
+  }
+
+  /* judge one song. Returns what the AI judge used to return, so the rest of the game is unchanged. */
+  function judge(song,r,key){
+    if(!song||!song.t)return null;
+    const k=keyOf(song.t,song.a);
+    const hand=key&&key[k];
+    let fit,why=null,source;
+    if(hand){fit=hand;source="key"}
+    else{const f=formulaFit(song,r);fit=f.fit;why=f.why;source="formula"}
+    return{recognized:true,fit,misses:fit==="nails"?[]:fit==="misses"?[WHY[why]||"off"]:null,title:song.t,artist:song.a,streams:song.st||1e6,verdict:verdict(fit,song,r,why),source};
+  }
+
+  const FIT_RANK={nails:3,strong:2,works:1,misses:0};
+  /* head to head: better fit wins; on a tie the room decides (dig: less known, crowd: more known), then the formula. */
+  function battle(a,b,r,key,room){
+    const ja=judge(a,r,key),jb=judge(b,r,key);
+    const fa=FIT_RANK[ja.fit],fb=FIT_RANK[jb.fit];
+    const sa=measure(a,r),sb=measure(b,r);
+    const sc=(m)=>m.bonus-m.pen;
+    let w,margin;
+    if(fa!==fb){w=fa>fb?0:1;const gap=Math.abs(fa-fb);margin=gap>=2||Math.min(fa,fb)===0?"blowout":"clear"}
+    else{
+      const pop=room==="dig"?(jb.streams-ja.streams):room==="crowd"?(ja.streams-jb.streams):0;
+      if(pop!==0&&Math.abs(Math.log10((ja.streams||1)/(jb.streams||1)))>.3)w=pop>0?0:1;
+      else w=sc(sa)>=sc(sb)?0:1;
+      margin="edge";
+    }
+    const W=[ja,jb][w],L=[jb,ja][w];
+    const why=margin==="edge"?(room==="dig"?"the deeper cut":room==="crowd"?"the bigger singalong":"a hair closer to the moment"):margin==="clear"?"the better fit":"the only one that fits";
+    const reason=`${W.title} takes it: ${why} for ${r.m}.`;
+    const take=j=>j.fit==="nails"?"Spot on.":j.fit==="strong"?"Strong pick.":j.fit==="works"?"Safe pick.":"Wrong vibe.";
+    return{asks:[],songs:[{recognized:true,title:ja.title,artist:ja.artist,misses:ja.misses||[],take:take(ja)},{recognized:true,title:jb.title,artist:jb.artist,misses:jb.misses||[],take:take(jb)}],winner:w+1,margin,reason,judged:[ja,jb]};
+  }
+  return{judge,battle,formulaFit,measure,keyOf,norm};
+})();
+const MD={recipes:null,key:null,genres:[],p:null};
+function loadMachine(){return MD.p||(MD.p=(async()=>{try{const r=await fetch("/auxtract/machine.json");if(!r.ok)throw 0;const j=await r.json();
+  MD.recipes=j.recipes;MD.genres=j.genres||[];MD.key={};for(const id in j.key)MD.key[id]=new Map(j.key[id]);return true}catch(e){MD.p=null;return false}})())}
+const FIT_OF=["misses","works","strong","nails"];
+/* a catalog row as the machine reads it: [title, artist, year, rank, streams code, energy, mood, dance, acoustic, genre] */
+function songOfRow(id){const r=CAT.rows&&CAT.rows[id];if(!r)return null;
+  return{id,t:r[0],a:r[1]||"",y:r[2]||0,st:Number.isFinite(r[4])?Math.round(Math.pow(10,r[4]/20)):2e6,e:r[5]??-1,v:r[6]??-1,d:r[7]??-1,ac:r[8]??-1,g:MD.genres[(r[9]||0)-1]||""}}
+function songOfPick(p){if(!p||!p.song)return null;
+  if(Number.isInteger(p.id)){const s=songOfRow(p.id);if(s&&s.t===p.song)return s}
+  if(!CAT.rows)return null;const hit=localSearch(p.song+(p.artist?" "+p.artist:""),3).find(x=>nrm(x.title)===nrm(p.song)&&(!p.artist||nrm(x.artist).startsWith(nrm(p.artist).split(" ")[0])));
+  return hit?songOfRow(hit.id):null}
+function keyFor(idx){const m=MD.key&&MD.key[idx];if(!m)return null;const out={};for(const[row,c]of m){const s=songOfRow(row);if(s)out[MACHINE.keyOf(s.t,s.a)]=FIT_OF[c]}return out}
+const keyCache=new Map();const keyOfPrompt=idx=>{if(!CAT.full&&keyCache.has(idx))return keyCache.get(idx);const k=keyFor(idx);keyCache.set(idx,k);return k};
+function recipeOf(idx){return(MD.recipes&&MD.recipes[idx])||{m:"this moment"}}
+async function machineReady(){const[a,b]=await Promise.all([loadCatalog(),loadMachine()]);if(!a||!b)throw{code:"no_data"};return true}
 function loadCatalog(){return CAT.p||(CAT.p=(async()=>{try{
   const C={rows:[],T:[],A:[],C:[],post:new Map()};await addRows(C,await getJSON("/auxtract/songs-1.json"));
   Object.assign(CAT,C,{words:[...C.post.keys()].sort()});
@@ -821,7 +972,7 @@ function localSearch(text,limit=6){
   if(!c.length&&maps.length>=3)for(const[id,[n,v]]of cnt)if(n===maps.length-1)c.push([id,v-3]);
   const sc=c.map(([id,v])=>{const t=CAT.T[id],a=CAT.A[id];if(t==null)return null;let x=v*10+(CAT.rows[id][3]||0)*.45;if(t===q||CAT.C[id]===q)x+=70;else if(t.startsWith(q))x+=40;const ta=t+" "+a,at=a+" "+t;if(ta===q||at===q)x+=60;else if(ta.startsWith(q)||at.startsWith(q))x+=30;else if(a.startsWith(q))x+=22;return[id,x]}).filter(Boolean);
   sc.sort((x,y)=>y[1]-x[1]||x[0]-y[0]);
-  return sc.slice(0,limit).map(([id])=>{const r=CAT.rows[id];return{title:r[0],artist:typeof r[1]==="string"?r[1]:"",year:Number.isFinite(r[2])&&r[2]>1900?r[2]:null}})}
+  return sc.slice(0,limit).map(([id])=>{const r=CAT.rows[id];return{id,title:r[0],artist:typeof r[1]==="string"?r[1]:"",year:Number.isFinite(r[2])&&r[2]>1900?r[2]:null}})}
 
 /* ================= the grid ================= */
 function colOf(streams,room){const s=streams*(room==="dig"?.9:room==="crowd"?1.1:1);return s>=125e6?"main":s>=25e6?"known":"deep"}
@@ -919,12 +1070,12 @@ function finalize(raw,pick,room){
 /* a missing or malformed answer is retried once, then the error screen shows */
 async function askJudge(prompt,ok,spec){let last={code:"bad_answer"};for(let i=0;i<2;i++){try{const d=await askClaude(prompt,spec);if(ok(d))return d}catch(e){if(!e||e.code!=="bad_answer")throw e;last=e}}throw last}
 const soloShape=d=>{const x=Array.isArray(d.results)?d.results[0]:d;return!!x&&typeof x==="object"&&typeof x.fit==="string"};
+const NOT_LISTED="That one isn't in our song list yet, so it can't score. Tell us under \u201cWe missed a song?\u201d on the home page.";
 async function judgeSolo(idx,pick){
   const P=PROMPTS[idx];if(!pick||!pick.song)return finalize(null,null,P.room);
-  let data=await askJudge(soloPrompt(P.t,pick,hintFor(idx)),soloShape,{kind:"solo",scenario:P.t,pattern:PAT[idx],pick:pickOut(pick)});
-  if(Array.isArray(data.results))data=data.results[0]||{};
-  /* a fit outside the four values counts as "misses" (finalize does this) */
-  return finalize(data,pick,P.room);
+  await machineReady();const song=songOfPick(pick);
+  if(!song)return finalize({recognized:false,fit:"misses",verdict:NOT_LISTED},pick,P.room);
+  return finalize(MACHINE.judge(song,recipeOf(idx),keyOfPrompt(idx)),pick,P.room);
 }
 
 /* battle: head to head */
@@ -933,16 +1084,17 @@ async function judgeBattle(idx,picks,flip){
   const songs=picks.map(p=>({title:(p&&p.song)||"",artist:(p&&p.artist)||"",recognized:false,take:"",empty:!(p&&p.song)}));
   if(!has[0]&&!has[1])return{songs,winner:-1,margin:null,reason:"Dead air on both sides. This round doesn't count.",wash:true};
   if(!has[0]||!has[1]){const w=has[0]?0:1;songs[1-w].take="Time ran out.";songs[w].take="Won by forfeit.";return{songs,winner:w,margin:"blowout",reason:"Dead air never takes the aux.",forfeit:true}}
+  await machineReady();
+  const ss=picks.map(songOfPick),R=recipeOf(idx),K=keyOfPrompt(idx);
+  ss.forEach((x,i)=>{songs[i]={title:x?x.t:picks[i].song,artist:x?x.a:(picks[i].artist||""),recognized:!!x,take:x?"":"Not in our song list.",empty:false}});
+  if(!ss[0]||!ss[1]){
+    if(!ss[0]&&!ss[1]){const w=flip?1:0;return{songs,winner:w,margin:"edge",reason:"Neither song is in our song list, so this one's a coin flip."}}
+    const w=ss[0]?0:1;songs[w].take="On the list.";return{songs,winner:w,margin:"blowout",reason:`${songs[w].title} takes it: the other pick isn't in our song list.`}}
+  /* the same two songs always get the same call, whoever is listed first */
   const order=flip?[1,0]:[0,1];
-  const data=await askJudge(battlePrompt(P.t,P.room,picks[order[0]],picks[order[1]],hintFor(idx)),d=>{const n=Number(d.winner);return(n===1||n===2)&&Array.isArray(d.songs)},{kind:"battle",scenario:P.t,room:P.room,pattern:PAT[idx],a:pickOut(picks[order[0]]),b:pickOut(picks[order[1]])});
-  const w=Number(data.winner);if(!(w===1||w===2)||!Array.isArray(data.songs))throw{code:"bad_answer"};
-  const str=(v,n)=>typeof v==="string"&&v.trim()?v.trim().slice(0,n):"";
-  order.forEach((orig,j)=>{const s=data.songs[j]||{};const rec=s.recognized===true;songs[orig]={title:(rec&&str(s.title,90))||picks[orig].song,artist:(rec&&str(s.artist,70))||picks[orig].artist||"",recognized:rec,take:str(s.take,120),empty:false}});
-  let margin=MARGIN[data.margin]?data.margin:"clear";
-  const ms=data.songs.slice(0,2).map(x=>x&&Array.isArray(x.misses)?x.misses.filter(y=>typeof y==="string"&&y.trim()).length:null),wj=w-1,lj=1-wj;
-  if(ms[0]===0&&ms[1]===0)margin="edge";
-  const ws=data.songs[wj]||{},ls=data.songs[lj]||{};if(ws.recognized===true&&ls.recognized===false)margin="blowout";
-  return{songs,winner:order[w-1],margin,reason:str(data.reason,200)};
+  const b=MACHINE.battle(ss[order[0]],ss[order[1]],R,K,P.room);
+  order.forEach((orig,j)=>{songs[orig].take=b.songs[j].take});
+  return{songs,winner:order[b.winner-1],margin:b.margin,reason:b.reason};
 }
 
 /* ================= screen plumbing ================= */
@@ -989,14 +1141,14 @@ function showAnswer({label,kicker,idx,onSubmit,battle=false}){
     ghost.scrollLeft=q.scrollLeft;
     q.setAttribute("aria-expanded",String(!!s));
     if(!s){line.replaceChildren();line.hidden=true;return}
-    const more=ai<alts.length-1,label=more?"Not it?":(all?"":"Search all music");
+    const more=ai<alts.length-1,label=more?"Not it?":"";
     line.replaceChildren(h("button",{type:"button",class:"acpick",onclick:accept,"aria-label":`Use ${s.title} by ${s.artist||"unknown artist"}`},sleeveMini(s.title,s.artist),h("span",{class:"st"},h("b",{text:s.title}),h("span",{text:meta(s)})),h("span",{class:"key","aria-hidden":"true",text:"Enter"})),label?h("button",{type:"button",class:"notit",onclick:()=>{sfx.click();next();q.focus({preventScroll:true})}},label):null);
-    line.hidden=false;note.hidden=!all||more;note.textContent=all&&!more?"Still not it? Type more of the title or add the artist.":START};
+    line.hidden=false;note.hidden=more;note.textContent=more?START:"Not it? Type more of the title or add the artist.";if(!more&&alts.length<2)note.hidden=true};
   const setAlts=(list,fromAll)=>{alts=list;ai=0;all=fromAll;render();if(!list.length){line.hidden=true;note.hidden=false}};
   const deep=text=>{if(done||chosen||!text)return;if(ctrl)ctrl.abort();const my=ctrl=new AbortController();all=true;alts=[];render();note.hidden=false;note.textContent="Searching all music…";
     searchSongs(text,my.signal).then(res=>{if(my!==ctrl||done||chosen)return;setAlts(res,true);if(!res.length)note.textContent="Nothing found. Check the spelling, or drop what you typed."})
       .catch(e=>{if(my!==ctrl||done||my.signal.aborted)return;note.hidden=false;note.textContent=e&&e.code==="rate_limited"?"Search needs a breather. Type the song and artist and drop it.":"Search all music isn't working right now. Type the song and artist and drop it."})};
-  const next=()=>{if(ai<alts.length-1){ai++;render()}else if(!all)deep(lastQ||q.value.trim())};
+  const next=()=>{if(ai<alts.length-1){ai++;render()}};
   const prev=()=>{if(ai>0){ai--;render()}};
   function accept(){const s=cur();if(!s||done)return;chosen=s;sfx.click();clearTimeout(debounce);clearTimeout(deepT);if(ctrl){ctrl.abort();ctrl=null}
     ghost.replaceChildren();line.hidden=true;box.hidden=true;note.hidden=true;q.setAttribute("aria-expanded","false");
@@ -1004,8 +1156,8 @@ function showAnswer({label,kicker,idx,onSubmit,battle=false}){
   const unpick=()=>{chosen=null;alts=[];ai=0;all=false;lastQ="";q.value="";chosenBox.hidden=true;box.hidden=false;note.hidden=false;note.textContent=START;render();q.focus()};
   const search=()=>{if(done||chosen)return;const text=q.value.trim();if(ctrl){ctrl.abort();ctrl=null}
     if(text.length<2){lastQ="";setAlts([],false);note.textContent=START;return}if(text===lastQ){render();return}lastQ=text;
-    if(CAT.rows){const res=localSearch(text);if(res.length){setAlts(res,false);return}setAlts([],false);note.hidden=false;note.textContent="Not in the crate. Searching all music…";deepT=setTimeout(()=>deep(text),300);return}
-    deep(text)};
+    if(CAT.rows){const res=localSearch(text);if(res.length){setAlts(res,false);return}setAlts([],false);note.hidden=false;note.textContent=CAT.full?"Not in our song list. Check the spelling, or tell us under \u201cWe missed a song?\u201d on the home page.":"Still loading the full song list…";if(!CAT.full)deepT=setTimeout(()=>{lastQ="";search()},1500);return}
+    note.hidden=false;note.textContent="Loading the song list…";loadCatalog().then(()=>{lastQ="";search()})};
   q.addEventListener("input",()=>{clearTimeout(debounce);clearTimeout(deepT);if(alts.length&&!inline())ghost.replaceChildren();debounce=setTimeout(search,CAT.rows?40:350)});
   q.addEventListener("scroll",()=>{ghost.scrollLeft=q.scrollLeft});
   q.addEventListener("keyup",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"||e.key==="Home"||e.key==="End")render()});
@@ -1017,7 +1169,7 @@ function showAnswer({label,kicker,idx,onSubmit,battle=false}){
     else if(e.key==="ArrowUp"&&alts.length){e.preventDefault();prev()}
     else if(e.key==="Escape"){alts=[];render()}});
   const submit=()=>{if(done)return;const auto=!chosen&&inline()?cur():null;done=true;stopTimer();clearTimeout(debounce);clearTimeout(deepT);if(ctrl)ctrl.abort();sfx.drop();q.disabled=true;
-    const c=chosen||auto,p=c?{song:c.title.slice(0,80),artist:(c.artist||"").slice(0,60),picked:true,year:c.year||null}:{song:q.value.trim().slice(0,80),artist:"",picked:false};
+    const c=chosen||auto,p=c?{song:c.title.slice(0,80),artist:(c.artist||"").slice(0,60),picked:true,year:c.year||null,id:Number.isInteger(c.id)?c.id:undefined}:{song:q.value.trim().slice(0,80),artist:"",picked:false};
     onSubmit(p.song?p:{song:"",artist:"",timeUp:true})};
   const form=h("form",{onsubmit:e=>{e.preventDefault();if(!chosen&&!q.value.trim()){q.focus();shake(box);return}submit()}},h("label",{class:"field",for:"songSearch"},h("span",{text:"Your song"})),box,chosenBox,line,note,dropBtn);
   line.hidden=true;
@@ -1051,16 +1203,13 @@ function warmClaude(sample){return warmed||(warmed=Promise.resolve().then(()=>wi
 function showJudging(label,text,labelColor){
   screen({label,bg:"#0b0b0f"},h("div",{class:"listen"},h("div",{class:"deck"},vinylSVG(labelColor||"#ff4fa0","spin"),armSVG()),h("h2",{class:"display",text:"The judge is listening"}),h("span",{class:"picksticker",text}),h("span",{class:"eq",style:"color:#c8f53c","aria-hidden":"true"},h("i"),h("i"),h("i"),h("i"),h("i"))));
 }
-function errorText(e){const c=e&&e.code;if(c==="no_key")return"The judge isn't set up on this site yet. Your picks are saved, so try again once it is.";if(c==="offline")return"Couldn't reach the judge. Check your connection, then try again.";if(c==="unavailable"&&REMOTE)return"The judge is offline for a moment. Your picks are saved, so try again.";if(c==="unavailable")return"The judge isn't reachable from this view. Open Auxtract on claude.ai while signed in, then try again.";if(c==="not_granted")return"Claude needs your permission to judge songs. Try again and allow it when asked.";if(c==="rate_limited")return"The judge needs a breather. Wait a few seconds, then try again.";return"The judge's answer got scrambled. Your picks are saved, so try again."}
+function errorText(e){const c=e&&e.code;if(c==="no_data")return"Auxtract couldn't load its song list. Check your connection, then try again.";if(c==="no_key")return"The judge isn't set up on this site yet. Your picks are saved, so try again once it is.";if(c==="offline")return"Couldn't reach the judge. Check your connection, then try again.";if(c==="unavailable"&&REMOTE)return"The judge is offline for a moment. Your picks are saved, so try again.";if(c==="unavailable")return"The judge isn't reachable from this view. Open Auxtract on claude.ai while signed in, then try again.";if(c==="not_granted")return"Claude needs your permission to judge songs. Try again and allow it when asked.";if(c==="rate_limited")return"The judge needs a breather. Wait a few seconds, then try again.";return"The judge's answer got scrambled. Your picks are saved, so try again."}
 function showJudgeError(label,e,retry){screen({label,bg:"#ff3b30",light:true},h("article",{class:"card panel"},h("h2",{class:"h2 display",text:"Needle skipped"}),h("p",{text:errorText(e)}),h("div",{class:"stack"},h("button",{class:"btn wide ink",type:"button",onclick:()=>{sfx.click();retry()}},"Judge it again"),h("button",{class:"btn wide cream",type:"button",onclick:goHome},"Back to the menu"))))}
 async function ensureJudge(label){
   showJudging(label,"Warming up the judge","#c8f53c");
-  const crate=loadCatalog();
-  if(REMOTE){await withTimeout(crate,6000);return true}
-  const s=await withTimeout(use("sample"),20000);
-  await withTimeout(crate,6000);
-  if(s){try{await warmClaude(s);return true}catch(e){if(e&&e.code==="not_granted"){screen({label,bg:"#ff3b30",light:true},h("article",{class:"card panel"},h("h2",{class:"h2 display",text:"The judge needs a yes"}),h("p",{text:"Auxtract uses Claude to search for songs and judge them. Allow it when Claude asks, then start again."}),h("div",{class:"stack"},h("button",{class:"btn wide ink",type:"button",onclick:goHome},"Back to the menu"))));return false}return true}}
-  screen({label,bg:"#ff3b30",light:true},h("article",{class:"card panel"},h("h2",{class:"h2 display",text:"No judge in the booth"}),h("p",{text:"Auxtract uses Claude to judge every song, and Claude isn't reachable from this view. Open the game on claude.ai while signed in to play."}),h("div",{class:"stack"},h("button",{class:"btn wide ink",type:"button",onclick:goHome},"Back to the menu"))));
+  const ok=await withTimeout(Promise.all([loadCatalog(),loadMachine()]).then(([a,b])=>a&&b),20000);
+  if(ok)return true;
+  screen({label,bg:"#ff3b30",light:true},h("article",{class:"card panel"},h("h2",{class:"h2 display",text:"The crate didn't load"}),h("p",{text:"Auxtract couldn't load its song list. Check your connection, then try again."}),h("div",{class:"stack"},h("button",{class:"btn wide ink",type:"button",onclick:goHome},"Back to the menu"))));
   return false;
 }
 function seg(options,value,onPick,label){const g=h("div",{class:"seg",role:"group","aria-label":label});options.forEach(([v,t])=>g.append(h("button",{type:"button","aria-pressed":String(v===value),onclick:e=>{sfx.click();g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===e.currentTarget)));onPick(v)}},t)));return g}
@@ -1303,7 +1452,7 @@ async function duelJoin(code,name,bo){
   Object.assign(D,{code,name,bo:bo||5,game:0,ready:false,picks:{},results:{},next:0,canJudge:true,round:-1,judging:-1,joined:Date.now(),opp:null,peers:[],plist:null,plistGame:-1});
   try{D.r=typeof room.join==="function"?await room.join("auxtract-"+code.toLowerCase()):room;const u=D.r.onPeers(ps=>{D.peers=normPeers(ps);duelSync()});D.unsub=typeof u==="function"?u:null}
   catch(e){screen({label:"Online 1v1",bg:"#ff3b30",light:true},h("article",{class:"card panel"},h("h2",{class:"h2 display",text:"Room wouldn't open"}),h("p",{text:"Something went wrong connecting. Try again in a moment."}),h("div",{class:"stack"},h("button",{class:"btn wide ink",type:"button",onclick:duelStart},"Try again"))));return}
-  leaveHook=duelLeave;D.phase="lobby";lobbySig="";push();duelSync();use("sample").then(sm=>{if(sm)warmClaude(sm).catch(()=>{})});
+  leaveHook=duelLeave;D.phase="lobby";lobbySig="";push();duelSync();loadMachine();
 }
 let lobbySig="";
 function renderLobby(){
@@ -1357,7 +1506,7 @@ async function duelJudge(r,ps){
   const picks=order.map(pid=>pid===D.pid?D.picks[r]:(D.opp&&D.opp.picks?D.opp.picks[r]:null));
   try{const res=await judgeBattle(pr[r],picks,hashStr(D.code+D.game+":"+r)%2===1);
     D.results[r]={wash:!!res.wash,forfeit:!!res.forfeit,winnerPid:res.winner>=0?order[res.winner]:null,margin:res.margin,reason:res.reason,songs:{[order[0]]:res.songs[0],[order[1]]:res.songs[1]}};push();duelSync()}
-  catch(e){D.judging=-1;if(e&&(e.code==="not_granted"||e.code==="unavailable")){D.canJudge=false;push();setStatus("You can't reach the judge, so your opponent's Claude will judge.");duelSync()}else{setStatus(errorText(e));const st=$("#duelStatus");if(st)st.after(h("button",{class:"btn",type:"button",onclick:e2=>{e2.currentTarget.remove();duelSync()}},"Judge it again"))}}
+  catch(e){D.judging=-1;if(e&&(e.code==="not_granted"||e.code==="unavailable")){D.canJudge=false;push();setStatus("Your song list didn't load, so your opponent's game will score this round.");duelSync()}else{setStatus(errorText(e));const st=$("#duelStatus");if(st)st.after(h("button",{class:"btn",type:"button",onclick:e2=>{e2.currentTarget.remove();duelSync()}},"Judge it again"))}}
 }
 function duelReveal(r){
   const x=resOf(r),pr=duelPrompts(),st=duelSeries(r)||{wins:[0,0],over:false};
@@ -1379,28 +1528,49 @@ const DOCS={
   privacy:{title:"Privacy",sections:[
     ["The short version","Auxtract has no accounts, ads, cookies or tracking of its own. It doesn't sell or share anything about you."],
     ["Kept on your device",["Your streak, stats and today's daily picks.","The prompts you've seen recently, so they don't repeat.","Player names for same-phone battles, your online name and your best-of choice.","Your sound setting."],"These stay in this browser. Clearing the site's data removes them."],
-    ["Sent to Claude","To search all music and to judge your songs, the prompt and the song you typed or picked go to Claude through your own claude.ai account. Anthropic's privacy policy covers that."],
+    ["How songs are scored","Your songs are scored right here on your device, by Auxtract's answer key and formula. Your picks aren't sent anywhere to be judged."],
+    ["Song reports","If you use \u201cWe missed a song?\u201d, the prompt, song, artist and note you type are saved for us to read. Nothing else goes with them."],
     ["Online 1v1","While you're in a room, your name, your picks, round results and the prompts you saw recently are shared with the other player in that room."],
     ["The song list","Search runs on a list built from public Billboard Hot 100 chart history and a public Spotify dataset. Nothing in it is about you."],
     ["Changes","If any of this changes, this page will say so."]]},
   terms:{title:"Terms",sections:[
-    ["For fun","Auxtract is a free game. Scores, verdicts and stream counts are Claude's opinions and estimates. They can be wrong and mean nothing outside the game."],
+    ["For fun","Auxtract is a free game. Scores and verdicts come from its answer key and formula, and stream counts are estimates. They can be wrong and mean nothing outside the game."],
     ["Play fair","Don't use hateful or harassing names in online rooms."],
     ["Music belongs to its owners","Song titles, artist names and album details belong to their owners. Auxtract isn't affiliated with Spotify, Billboard or any artist or label."],
     ["No guarantees","The game is provided as is. It has no prizes, and it may change or go offline."],
     ["Claude","Auxtract runs on claude.ai, so Anthropic's terms apply to your use of Claude here too."]]}};
 if(REMOTE){const ps=DOCS.privacy.sections;
-  ps.splice(ps.findIndex(x=>x[0]==="Sent to Claude"),1,["Sent to Claude","To search all music and to judge your songs, the prompt and the song you typed or picked are sent from this site to Anthropic's Claude API. No name, account or device details go with them."],
-    ["Song previews","To play a 30-second preview and show the album cover, the song's title and artist are looked up on Deezer through this site. Deezer's audio plays straight from Deezer and nothing is saved."]);
+  ps.splice(ps.findIndex(x=>x[0]==="Song reports")+1,0,["Song previews","To play a 30-second preview and show the album cover, the song's title and artist are looked up on Deezer through this site. Deezer's audio plays straight from Deezer and nothing is saved."]);
   ps.splice(ps.findIndex(x=>x[0]==="Online 1v1"),1);
-  DOCS.terms.sections.splice(4,1,["Claude and Deezer","Songs are judged by Anthropic's Claude. Previews and covers come from Deezer and belong to their owners."])}
+  DOCS.terms.sections.splice(4,1,["Deezer","Previews and covers come from Deezer and belong to their owners."])}
 function showDoc(kind){const d=DOCS[kind];if(!d)return;
   const body=d.sections.flatMap(([t,a,b])=>[h("h3",{class:"display",text:t}),Array.isArray(a)?h("ul",null,...a.map(x=>h("li",{text:x}))):h("p",{text:a}),b?h("p",{text:b}):null]);
-  screen({label:d.title,bg:"#fffbf0",light:true,art:"vinyl"},h("article",{class:"card panel doc"},h("h2",{class:"display",text:d.title}),h("p",{class:"upd",text:"Last updated December 14, 2026"}),...body,h("div",{class:"stack"},h("button",{class:"btn wide ink",type:"button",onclick:goHome},"Back to the game"))))}
+  screen({label:d.title,bg:"#fffbf0",light:true,art:"vinyl"},h("article",{class:"card panel doc"},h("h2",{class:"display",text:d.title}),h("p",{class:"upd",text:"Last updated December 17, 2026"}),...body,h("div",{class:"stack"},h("button",{class:"btn wide ink",type:"button",onclick:goHome},"Back to the game"))))}
 function route(){const k=location.hash.slice(1);if(DOCS[k])showDoc(k)}
 addEventListener("hashchange",route);
 /* ================= home ================= */
 function refreshStreak(){const st=store.get("stats",{streak:0,last:""});const y=prevDailyKey(localKey())||localKey(new Date(Date.now()-864e5));const alive=st.last===localKey()||st.last===y;$("#streakNum").textContent=String(alive?st.streak||0:0)}
+/* "We missed a song?": reports go to the site, or to this artifact's shared storage on claude.ai */
+async function sendReport(r){
+  if(REMOTE){const res=await fetch(window.AUX_API+"/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r)});if(!res.ok)throw{code:res.status===429?"rate_limited":"failed"};return}
+  const db=await withTimeout(use("db"),10000);if(!db)throw{code:"unavailable"};
+  await db.doc("reports/"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).set(Object.assign({at:new Date().toISOString()},r));
+}
+(function missedCard(){
+  const open=$("#missOpen"),form=$("#missForm"),sel=$("#missPrompt"),done=$("#missDone"),lead=$("#missLead");if(!open)return;let last=0;
+  const fill=()=>{const today=(SCHED_IDS[localKey(new Date())]||[]),seen=recentSeen(15).reverse(),ids=[...new Set([...seen,...today])].slice(0,20);
+    sel.replaceChildren(...ids.map(i=>h("option",{value:String(i),text:PROMPTS[i].t})),h("option",{value:"-1",text:"Another prompt (say which below)"}))};
+  const show=on=>{form.hidden=!on;open.hidden=on;open.setAttribute("aria-expanded",String(on));lead.hidden=on;if(on){fill();done.hidden=true;$("#missSong").focus()}};
+  open.addEventListener("click",()=>{sfx.click();show(true)});
+  $("#missCancel").addEventListener("click",()=>{show(false);open.focus()});
+  form.addEventListener("submit",async e=>{e.preventDefault();const song=$("#missSong").value.trim();if(!song)return;
+    if(Date.now()-last<8000){done.hidden=false;done.textContent="Give it a few seconds before sending another.";return}
+    const pid=+sel.value,r={prompt:pid>=0?PROMPTS[pid].t.slice(0,200):"",promptId:pid,song:song.slice(0,80),artist:$("#missArtist").value.trim().slice(0,60),kind:$("#missKind").value,note:$("#missNote").value.trim().slice(0,200)};
+    const btn=form.querySelector("[type=submit]");btn.disabled=true;
+    try{await sendReport(r);last=Date.now();form.reset();show(false);done.hidden=false;done.textContent="Thanks. We'll check it and update the answer key.";sfx.click()}
+    catch(err){done.hidden=false;done.textContent=err&&err.code==="unavailable"?"Reports can't be sent from this view. Try the Auxtract website.":"That didn't send. Try again in a minute."}
+    finally{btn.disabled=false}});
+})();
 function refreshHome(){
   $("#dayStamp").textContent=`No. ${dayNo()}`;$("#dayDate").textContent=fmtDate();
   const set=todaySet(),s=store.get("daily4:"+localKey(),null),done=s&&Array.isArray(s.results)?s.results.length:0;
@@ -1435,7 +1605,7 @@ addEventListener("visibilitychange",()=>{if(!document.hidden&&!home.hidden)refre
 setSound(SFX.on);drawLadder();setHomeGrid("dig");refreshHome();tickNext();
 if(REMOTE){const t=document.querySelector('[data-mode="duel"]');if(t)t.hidden=true}
 $("#heroRec").append(vinylSVG("#ffd60a","spin-slow","#ff4fa0"));route();$("#modesArt").append(svgFrom(BOOMBOX));
-setTimeout(loadCatalog,300);
+setTimeout(()=>{loadCatalog();loadMachine()},300);
 </script>
 </body>
 </html>
