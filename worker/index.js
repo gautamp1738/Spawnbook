@@ -62,6 +62,8 @@
 //   GET  /api/file?f=       an uploaded file: for the admin, and for a buyer once the lead is sent to them
 //   /admin                  accounts and access, behind the ADMIN_KEY secret (off until it's set)
 //   /admin/leads            finding games for each buyer, asking owners, verifying and sending leads
+//   /auxtract, /auxtract/api/judge, /auxtract/api/deezer
+//                           Auxtract, a music game on trial here before it moves to auxtract.com (worker/auxtract.js)
 //
 // Once a day (the cron in wrangler.jsonc) the Worker also runs a check that adds new games for each
 // buyer, flags leads whose game changed owner on Roblox, and emails a summary when Resend is set up
@@ -76,6 +78,7 @@
 import "../public/valuation.js";
 import { lookup } from "./lookup.js";
 import { publicGame, sitemap } from "./gpage.js";
+import { auxtractApi } from "./auxtract.js";
 
 const FREE_MS = 24 * 60 * 60 * 1000;
 // Launch offer: every account has full access, free, until the end of Mar 14, 2027 (Pacific).
@@ -109,6 +112,7 @@ export default {
       if (request.method === "GET" && path !== "/" && path !== "/g" && !path.startsWith("/g/") && isPagePath(path) && viaTag(url)) trackLanding(request, env, url, ctx, path);
       // Forms that change something must come from this site.
       if (request.method === "POST" && !sameOrigin(request, url)) res = new Response("Forbidden", { status: 403 });
+      else if (path.startsWith("/auxtract/api/")) res = await auxtractApi(request, env, url, path, ctx);
       else if (path === "/api/signup") res = await signup(request, env, ctx);
       else if (path === "/api/signin") res = await signin(request, env);
       else if (path === "/api/signout") res = await signout(request, env);
@@ -148,7 +152,7 @@ export default {
       console.error(err && err.stack || err);
       res = new Response("Something went wrong on our side. Try again in a minute.", { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
-    return secure(res);
+    return secure(res, path);
   },
 
   // Once a day (the cron in wrangler.jsonc), after the daily pull has published: find games for
@@ -640,9 +644,17 @@ function sameOrigin(request, url) {
   return !origin || origin === url.origin;
 }
 
-function secure(res) {
+// Auxtract (/auxtract, on trial here before it moves to auxtract.com) plays Deezer previews and shows
+// Deezer album covers, so its pages may load audio and images from Deezer's CDN. Nothing else may.
+const AUXTRACT_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.dzcdn.net; media-src https://*.dzcdn.net; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+function secure(res, path) {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  if (path === "/auxtract" || (path && path.startsWith("/auxtract/"))) {
+    out.headers.set("Content-Security-Policy", AUXTRACT_CSP);
+    out.headers.set("X-Robots-Tag", "noindex");
+  }
   return out;
 }
 

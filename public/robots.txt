@@ -1,4 +1,5 @@
 User-agent: *
 Disallow: /admin
 Disallow: /api/
+Disallow: /auxtract
 Sitemap: https://spawnbook.com/sitemap.xml
