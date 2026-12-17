@@ -179,7 +179,7 @@ claude-header.top{display:flex;align-items:center;gap:clamp(10px,2vw,24px);paddi
       <button class="tile" type="button" data-mode="bracket"><span class="ic" style="background:var(--yellow)"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="3" width="14" height="21" rx="7" fill="#0b0b0f"/><path d="M8 18a12 12 0 0 0 24 0M20 30v6M13 37h14" stroke="#0b0b0f" stroke-width="4" fill="none" stroke-linecap="round"/></svg></span><b class="display">Bracket</b><span>Three to eight players on one phone. Winners move up until one takes the crown.</span><span class="go">Set it up</span></button>
     </div>
     <div class="howbattle">
-      <div><b class="display">Head to head</b>The judge compares both songs for the moment and calls it: by an edge, a clear win or a blowout.</div>
+      <div><b class="display">Head to head</b>The judge compares both songs for the moment and calls it: by a hair, a clear win or a blowout.</div>
       <div><b class="display">Best of 3, 5 or 7</b>First to win the majority of rounds takes the aux. Time out and you forfeit the round.</div>
       <div><b class="display">Rooms still count</b>In a dig room the deeper pick wins close calls. In a crowd room the song everyone knows does.</div>
     </div>
@@ -225,9 +225,9 @@ footer b{font-size:2rem;color:var(--cream)}
     <h2 class="display" id="rulesTitle">Read the room</h2>
     <p class="sub">Each daily prompt shows its room before the clock starts. The room decides whether a hit or a deep cut climbs higher.</p>
     <div class="rooms">
-      <div class="room vibe"><h3 class="display">Pure vibe</h3><p>Fit is everything. A hit and a deep cut land in the same spot if they fit the same.</p><span class="ex">Driving home alone in the rain.</span></div>
-      <div class="room dig"><h3 class="display">Dig room</h3><p>Deeper cuts climb the grid. A perfect mainstream pick tops out at Heavy Rotation.</p><span class="ex">Gaming all night with friends, you've got the aux.</span></div>
-      <div class="room crowd"><h3 class="display">Crowd room</h3><p>Everybody has to know it. Big songs climb the grid.</p><span class="ex">Karaoke night, bring the house down.</span></div>
+      <div class="room vibe"><h3 class="display">Pure vibe</h3><p>Fit is everything. Hits and deep cuts land in the same spot.</p><span class="ex">Driving home alone in the rain.</span></div>
+      <div class="room dig"><h3 class="display">Dig room</h3><p>Deeper cuts climb the grid. Songs under 25M streams score best.</p><span class="ex">Gaming all night with friends, you've got the aux.</span></div>
+      <div class="room crowd"><h3 class="display">Crowd room</h3><p>Everybody has to know it. Songs over 125M streams score best.</p><span class="ex">Karaoke night, bring the house down.</span></div>
     </div>
     <div class="gridwrap">
       <div>
@@ -603,10 +603,29 @@ const SCHEDULE={
   "2026-12-25":["First day of summer break.", "Karaoke night and you need to bring the house down.", "Your phone's at 1% and you get one more song.", "Getting a tattoo.", "Skating around the city at night.", "Your friend says you have bad taste, prove them wrong.", "Late night McDonald's run with the boys."],
   "2026-12-26":["Sitting at the airport waiting for your flight.", "Record store listening booth, you get one song.", "The song that plays when the credits roll on your life.", "Bus ride home after winning the away game.", "Getting ready to go out.", "Shower concert, what are you belting?", "On a yacht in Ibiza."],
   "2026-12-27":["Gaming with the boys at 3 a.m.", "Sad boy hours.", "Your team just won the championship, what's playing in the locker room?", "Sneaking out of the house at night.", "Put someone on to a song they've never heard.", "Snow day, no school.", "Last day of summer."],
-  "2026-12-28":["Rainy day, staying in bed.", "Main character walk through the city.", "Opening scene of your movie.", "Post-breakup gym session.", "Fourth of July cookout.", "Beach bonfire and everyone's singing.", "A song only real ones know."]
+  "2026-12-28":["Rainy day, staying in bed.", "Main character walk through the city.", "Opening scene of your movie.", "Post-breakup gym session.", "Fourth of July cookout.", "Beach bonfire and everyone's singing.", "A song only real ones know."],
+  "2026-12-29":["Drawing in your sketchbook on a slow afternoon.", "Summer camp sing-along.", "Pep talk in the mirror before a job interview.", "You just landed in Rio, what song do you play?", "You just got promoted.", "Reaching the top of a mountain you just climbed.", "Train ride through the countryside, window seat."],
+  "2026-12-30":["Delivering pizzas on a Friday night.", "Skydiving music.", "Fixing up an old motorcycle in the garage.", "Fishing with your grandpa at sunrise.", "Flash mob in the middle of the mall.", "You just got engaged.", "Driving up to a cabin in the woods."],
+  "2026-12-31":["You just beat a game you've been stuck on for weeks.", "You just landed in Lagos, what song do you play?", "First run down the mountain on fresh snow.", "Bike ride home at sunset.", "New Year's Eve, ten seconds after midnight.", "Late night ferry ride.", "Laundromat at midnight."],
+  "2027-01-01":["Car wash fundraiser and you've got the speaker.", "Babysitting and the kids won't go to sleep.", "Walking home alone at 2 a.m. with your headphones in.", "Night swim at the lake.", "Dance battle at a house party.", "You just landed in London, what song do you play?", "Packing for vacation music."],
+  "2027-01-02":["Solo backpacking trip through Europe.", "You just made varsity.", "You're at an 80s themed party and you get one request.", "Waiting in line at the DMV.", "Moving into your college dorm.", "Cooking dinner alone on a Friday night.", "Victory lap music."],
+  "2027-01-03":["Carpool to school and you're on aux.", "Your entrance song walking into your ten-year reunion.", "Paddleboarding on a calm lake.", "Bookstore music.", "Wandering a city you've never been to, no plans.", "Cosmic bowling night with your friends.", "Eating ice cream on the porch on a summer night."],
+  "2027-01-04":["Cooking dinner for your date.", "You just brought home a puppy.", "Warming up before the state championship.", "Hotel balcony at night, city below.", "Your friend's 21st birthday at the bar.", "Picnic in the park with a good book.", "Walking across the stage at graduation."],
+  "2027-01-05":["Group project and nobody's doing their part.", "Pool party on the hottest day of summer.", "Final boss fight music.", "Getting your nails done.", "You just bought a record player, what's the first song you play?", "Early morning run and the fog hasn't lifted.", "Riding a Vespa through Rome."],
+  "2027-01-06":["You just got a fresh haircut.", "You just landed in New York, what song do you play?", "Rollercoaster climbing the first hill.", "Washing your car in the driveway.", "Stargazing in the back of a pickup truck.", "Writing in your journal at midnight.", "Field trip bus and the whole class is singing."],
+  "2027-01-07":["Sunrise after staying up all night.", "You just landed in Seoul, what song do you play?", "Office holiday party and nobody's dancing yet.", "Beach volleyball with your friends.", "Halftime in the locker room, and you're down by 20.", "Sunday morning making breakfast.", "The song you'd want at number one on your Wrapped."],
+  "2027-01-08":["Your crush sits next to you on the bus.", "Last song before you fall asleep.", "Surprise party, and they're walking in now.", "Driving across the Golden Gate Bridge.", "3 a.m. deep talk with your best friend.", "First day at a new school.", "Gym class and the teacher lets you pick the song."],
+  "2027-01-09":["Walking through a museum by yourself.", "Stuck in traffic on the way to work.", "You just moved to a new city where you don't know anyone.", "Ice skating on a frozen pond.", "Mowing the lawn on a Saturday morning.", "Gas station stop at 3 a.m. on a road trip.", "Timeout at the basketball game, hype the crowd."],
+  "2027-01-10":["Pickup basketball at the park.", "Thunderstorm and the power just went out.", "First kiss on the Ferris wheel.", "Running late and hitting every red light.", "Art gallery opening and you're on aux.", "Overnight shift at a 24-hour diner.", "Retirement party for a teacher everyone loves."],
+  "2027-01-11":["Late night drive home after a concert.", "You just landed in Miami, what song do you play?", "Dive bar jukebox, and you've got one quarter.", "Sweet sixteen, and everyone's on the dance floor.", "Hiking to a waterfall nobody knows about.", "You just ran your first marathon.", "Flying first class for the first time."]
 };
 const FEATURED=SCHEDULE;
-const PROMPTS=[...P_VIBE.map(t=>({t,room:"vibe"})),...P_DIG.map(t=>({t,room:"dig"})),...P_CROWD.map(t=>({t,room:"crowd"}))];
+/* batch 2 (Dec 15, 2026). New prompts are appended after the first bank, never inserted into it,
+   so the indexes saved on players' devices (today's daily, recently seen) keep pointing at the same prompts. */
+const M_VIBE=["You just landed in Rio, what song do you play?", "You just landed in London, what song do you play?", "You just landed in Miami, what song do you play?", "You just landed in Seoul, what song do you play?", "You just landed in Lagos, what song do you play?", "You just landed in New York, what song do you play?", "You just got promoted.", "You just ran your first marathon.", "You just got engaged.", "You just brought home a puppy.", "You just beat a game you've been stuck on for weeks.", "You just made varsity.", "You just got a fresh haircut.", "You just moved to a new city where you don't know anyone.", "Packing for vacation music.", "Final boss fight music.", "Victory lap music.", "Skydiving music.", "Your entrance song walking into your ten-year reunion.", "Driving across the Golden Gate Bridge.", "Late night drive home after a concert.", "Carpool to school and you're on aux.", "Washing your car in the driveway.", "Cooking dinner for your date.", "Your crush sits next to you on the bus.", "First kiss on the Ferris wheel.", "Pep talk in the mirror before a job interview.", "Surprise party, and they're walking in now.", "Dance battle at a house party.", "Stuck in traffic on the way to work.", "Walking across the stage at graduation.", "Mowing the lawn on a Saturday morning.", "Delivering pizzas on a Friday night.", "Babysitting and the kids won't go to sleep.", "Bike ride home at sunset.", "Moving into your college dorm.", "Riding a Vespa through Rome.", "Fishing with your grandpa at sunrise.", "Thunderstorm and the power just went out.", "Reaching the top of a mountain you just climbed.", "Halftime in the locker room, and you're down by 20.", "Rollercoaster climbing the first hill.", "Pickup basketball at the park.", "First run down the mountain on fresh snow.", "Eating ice cream on the porch on a summer night.", "Group project and nobody's doing their part.", "Warming up before the state championship.", "Ice skating on a frozen pond.", "Beach volleyball with your friends.", "Paddleboarding on a calm lake.", "Getting your nails done.", "Flying first class for the first time.", "First day at a new school."];
+const M_DIG=["Walking home alone at 2 a.m. with your headphones in.", "The song you'd want at number one on your Wrapped.", "Train ride through the countryside, window seat.", "Art gallery opening and you're on aux.", "Sunrise after staying up all night.", "Fixing up an old motorcycle in the garage.", "3 a.m. deep talk with your best friend.", "Bookstore music.", "Wandering a city you've never been to, no plans.", "Picnic in the park with a good book.", "Dive bar jukebox, and you've got one quarter.", "Drawing in your sketchbook on a slow afternoon.", "Cooking dinner alone on a Friday night.", "Late night ferry ride.", "Night swim at the lake.", "Stargazing in the back of a pickup truck.", "Gas station stop at 3 a.m. on a road trip.", "Solo backpacking trip through Europe.", "Last song before you fall asleep.", "Laundromat at midnight.", "Driving up to a cabin in the woods.", "You just bought a record player, what's the first song you play?", "Hotel balcony at night, city below.", "Walking through a museum by yourself.", "Overnight shift at a 24-hour diner.", "Early morning run and the fog hasn't lifted.", "Hiking to a waterfall nobody knows about.", "Writing in your journal at midnight."];
+const M_CROWD=["You're at an 80s themed party and you get one request.", "New Year's Eve, ten seconds after midnight.", "Office holiday party and nobody's dancing yet.", "Field trip bus and the whole class is singing.", "Your friend's 21st birthday at the bar.", "Pool party on the hottest day of summer.", "Timeout at the basketball game, hype the crowd.", "Cosmic bowling night with your friends.", "Car wash fundraiser and you've got the speaker.", "Sweet sixteen, and everyone's on the dance floor.", "Gym class and the teacher lets you pick the song.", "Retirement party for a teacher everyone loves.", "Summer camp sing-along.", "Flash mob in the middle of the mall."];
+const PROMPTS=[...P_VIBE.map(t=>({t,room:"vibe"})),...P_DIG.map(t=>({t,room:"dig"})),...P_CROWD.map(t=>({t,room:"crowd"})),...M_VIBE.map(t=>({t,room:"vibe"})),...M_DIG.map(t=>({t,room:"dig"})),...M_CROWD.map(t=>({t,room:"crowd"}))];
 const IDX={vibe:[],dig:[],crowd:[]};PROMPTS.forEach((p,i)=>IDX[p.room].push(i));
 
 const ROOMS={
@@ -659,9 +678,8 @@ function patternOf(t){const s=t.toLowerCase();
   return"scene"}
 const PAT=PROMPTS.map(p=>patternOf(p.t));
 const patLimit=p=>p==="scene"?99:p==="justgot"?2:1;
-/* no repeats: a prompt never comes back within 15 rounds.
-   Dailies never reuse the previous two days' prompts; practice and battles skip the last 15 you saw
-   plus the next three dailies; a daily slot you saw in the last 15 rounds is swapped for a fresh one. */
+/* no repeats: a prompt appears in at most one daily, ever. Practice and battles may reuse any prompt,
+   but skip the last 15 you saw plus the next 7 days of dailies, so they never spoil one. */
 const NOREP=15;
 function seenList(){const v=store.get("seen",[]);return Array.isArray(v)?v.filter(i=>Number.isInteger(i)&&i>=0&&i<PROMPTS.length):[]}
 function markSeen(i){const v=seenList().filter(x=>x!==i);v.push(i);store.set("seen",v.slice(-40))}
@@ -898,11 +916,14 @@ function finalize(raw,pick,room){
   const str=(v,n)=>typeof v==="string"&&v.trim()?v.trim().slice(0,n):"";
   return{empty:false,song:(rec&&str(raw.title,90))||pick.song,artist:(rec&&str(raw.artist,70))||pick.artist||"",typed:pick,year:pick.picked&&Number.isFinite(+pick.year)&&+pick.year>1900?+pick.year:null,recognized:rec,fit,col,room,streams,tier,total:TIERS[tier].pts,verdict:str(raw&&raw.verdict,180)};
 }
+/* a missing or malformed answer is retried once, then the error screen shows */
+async function askJudge(prompt,ok,spec){let last={code:"bad_answer"};for(let i=0;i<2;i++){try{const d=await askClaude(prompt,spec);if(ok(d))return d}catch(e){if(!e||e.code!=="bad_answer")throw e;last=e}}throw last}
+const soloShape=d=>{const x=Array.isArray(d.results)?d.results[0]:d;return!!x&&typeof x==="object"&&typeof x.fit==="string"};
 async function judgeSolo(idx,pick){
   const P=PROMPTS[idx];if(!pick||!pick.song)return finalize(null,null,P.room);
-  let data=await askClaude(soloPrompt(P.t,pick,hintFor(idx)),{kind:"solo",scenario:P.t,pattern:PAT[idx],pick:pickOut(pick)});
+  let data=await askJudge(soloPrompt(P.t,pick,hintFor(idx)),soloShape,{kind:"solo",scenario:P.t,pattern:PAT[idx],pick:pickOut(pick)});
   if(Array.isArray(data.results))data=data.results[0]||{};
-  if(!FITS.includes(data.fit))throw{code:"bad_answer"};
+  /* a fit outside the four values counts as "misses" (finalize does this) */
   return finalize(data,pick,P.room);
 }
 
@@ -913,7 +934,7 @@ async function judgeBattle(idx,picks,flip){
   if(!has[0]&&!has[1])return{songs,winner:-1,margin:null,reason:"Dead air on both sides. This round doesn't count.",wash:true};
   if(!has[0]||!has[1]){const w=has[0]?0:1;songs[1-w].take="Time ran out.";songs[w].take="Won by forfeit.";return{songs,winner:w,margin:"blowout",reason:"Dead air never takes the aux.",forfeit:true}}
   const order=flip?[1,0]:[0,1];
-  const data=await askClaude(battlePrompt(P.t,P.room,picks[order[0]],picks[order[1]],hintFor(idx)),{kind:"battle",scenario:P.t,room:P.room,pattern:PAT[idx],a:pickOut(picks[order[0]]),b:pickOut(picks[order[1]])});
+  const data=await askJudge(battlePrompt(P.t,P.room,picks[order[0]],picks[order[1]],hintFor(idx)),d=>{const n=Number(d.winner);return(n===1||n===2)&&Array.isArray(d.songs)},{kind:"battle",scenario:P.t,room:P.room,pattern:PAT[idx],a:pickOut(picks[order[0]]),b:pickOut(picks[order[1]])});
   const w=Number(data.winner);if(!(w===1||w===2)||!Array.isArray(data.songs))throw{code:"bad_answer"};
   const str=(v,n)=>typeof v==="string"&&v.trim()?v.trim().slice(0,n):"";
   order.forEach((orig,j)=>{const s=data.songs[j]||{};const rec=s.recognized===true;songs[orig]={title:(rec&&str(s.title,90))||picks[orig].song,artist:(rec&&str(s.artist,70))||picks[orig].artist||"",recognized:rec,take:str(s.take,120),empty:false}});
