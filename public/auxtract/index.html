@@ -1136,10 +1136,10 @@ async function judgeBattle(idx,picks,flip){
 const home=$("#home"),game=$("#game"),foot=$("#foot");
 let activeTimer=null,leaveHook=null;
 function stopTimer(){if(activeTimer){activeTimer.stop();activeTimer=null}}
-function goHome(){if(DOCS[location.hash.slice(1)])location.hash="";stopTimer();if(leaveHook){const f=leaveHook;leaveHook=null;f()}game.hidden=true;game.replaceChildren();home.hidden=false;foot.hidden=false;refreshHome();scrollTo({top:0})}
+function goHome(){stopAudio();if(DOCS[location.hash.slice(1)])location.hash="";stopTimer();if(leaveHook){const f=leaveHook;leaveHook=null;f()}game.hidden=true;game.replaceChildren();home.hidden=false;foot.hidden=false;refreshHome();scrollTo({top:0})}
 const FLOOR={"#2f5bff":"#ffd60a","#0b0b0f":"#c8f53c","#ff4fa0":"#0b0b0f","#c8f53c":"#0b0b0f","#ffd60a":"#0b0b0f","#ff3b30":"#0b0b0f"};
 function screen(cfg,...nodes){
-  stopAudio();
+  stopAudio(true);
   stopTimer();home.hidden=true;foot.hidden=true;game.hidden=false;
   const bg=cfg.bg||"#0b0b0f",light=!!cfg.light;game.style.backgroundColor=bg;game.classList.toggle("light",light);game.classList.toggle("on-dark",!light);game.classList.remove("hot");
   const top=h("div",{class:"gbar"},h("h1",{class:"glabel",text:cfg.label||""}),h("button",{type:"button",onclick:()=>{sfx.click();goHome()}},"Leave"));
@@ -1155,7 +1155,7 @@ const RING_C=2*Math.PI*44;
 function runTimer(total,ring,num,onEnd){const end=performance.now()+total*1000;let lastSec=total;const prog=ring.querySelector(".prog");const id=setInterval(()=>{const left=Math.max(0,end-performance.now()),sec=Math.ceil(left/1000);prog.style.strokeDashoffset=String(RING_C*(1-left/(total*1000)));if(sec!==lastSec){lastSec=sec;num.textContent=String(sec);if(sec<=5&&sec>0){ring.classList.add("hot");game.classList.add("hot");sfx.hot()}else if(sec<=10&&sec>0)sfx.tick()}if(left<=0){clearInterval(id);onEnd()}},100);return{stop(){clearInterval(id)}}}
 /* Krillion-style autocorrect: one best guess, finished inline as you type. Enter, Tab, right arrow or a tap locks it in. */
 function showAnswer({label,kicker,idx,onSubmit,battle=false}){
-  const P=PROMPTS[idx],R=ROOMS[P.room];loadCatalog();markSeen(idx);
+  const P=PROMPTS[idx],R=ROOMS[P.room];loadCatalog();markSeen(idx);stopAudio();
   const q=h("input",{id:"songSearch",name:"song",type:"text",autocomplete:"off",autocapitalize:"words",spellcheck:"false",maxlength:"80",placeholder:"Type a song or artist",enterkeyhint:"go",role:"combobox","aria-autocomplete":"inline","aria-expanded":"false","aria-describedby":"acLine"});
   const ghost=h("div",{class:"ghost","aria-hidden":"true"});
   const box=h("div",{class:"ac"},ghost,q);
@@ -1253,7 +1253,15 @@ function seg(options,value,onPick,label){const g=h("div",{class:"seg",role:"grou
 
 /* Deezer: the real 30-second preview and album cover, fetched through the site so nothing is stored */
 const dzCache=new Map();let curAudio=null;
-function stopAudio(){if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}document.querySelectorAll(".pv.on").forEach(b=>b.classList.remove("on"))}
+/* keep=true leaves the player's own pick playing (it carries from submit, through judging, into the reveal) */
+function stopAudio(keep){if(keep&&curAudio&&curAudio===pickAudio)return;if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}pickAudio=null;document.querySelectorAll(".pv.on").forEach(b=>b.classList.remove("on"))}
+let pickAudio=null;
+/* a silent clip played inside the submit tap, so phones allow the real preview to start a moment later */
+const SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+function playPick(t,a){if(!REMOTE||!SFX.on||!t)return;stopAudio();
+  const audio=new Audio();audio.src=SILENT;audio.play().catch(()=>{});curAudio=pickAudio=audio;
+  audio.addEventListener("ended",()=>{if(audio.dataset.url){document.querySelectorAll(".pv.on").forEach(b=>b.classList.remove("on"));if(curAudio===audio)curAudio=null}});
+  deezer(t,a).then(d=>{if(pickAudio!==audio||!d||!okUrl(d.preview))return;audio.dataset.url=d.preview;audio.src=d.preview;audio.play().catch(()=>{})})}
 async function deezer(t,a){const k=(t+"|"+(a||"")).toLowerCase();if(dzCache.has(k))return dzCache.get(k);let v=null;
   try{const r=await fetch(`${window.AUX_API}/deezer?t=${encodeURIComponent(t)}&a=${encodeURIComponent(a||"")}`);if(r.ok)v=await r.json()}catch(e){}
   if(!v||typeof v!=="object")v=null;dzCache.set(k,v);return v}
@@ -1262,12 +1270,13 @@ const okUrl=u=>typeof u==="string"&&/^https:\/\/[a-z0-9.-]+\.dzcdn\.net\//i.test
 function attachPreview(plat,t,a,{auto=false,credit=null}={}){if(!REMOTE||!plat||!t)return;
   deezer(t,a).then(d=>{if(!d||!plat.isConnected)return;
     if(okUrl(d.cover)){const sl=plat.querySelector(".sleeve"),img=h("img",{class:"cover",alt:`Album cover for ${d.title||t}`});img.addEventListener("load",()=>sl.classList.add("has-cover"));img.src=d.cover;sl.append(img)}
-    if(okUrl(d.preview)){const audio=new Audio();audio.preload="none";audio.src=d.preview;
+    if(okUrl(d.preview)){const mine=!!pickAudio&&pickAudio.dataset.url===d.preview,audio=mine?pickAudio:new Audio();if(!mine){audio.preload="none";audio.src=d.preview}
       const b=h("button",{class:"pv",type:"button","aria-label":`Play a 30-second preview of ${d.title||t}`},svgFrom(PV_ICON));plat.append(b);
       const play=()=>{stopAudio();curAudio=audio;try{audio.currentTime=0}catch(e){}audio.play().then(()=>{if(curAudio===audio)b.classList.add("on")}).catch(()=>{})};
       b.addEventListener("click",()=>{if(curAudio===audio&&!audio.paused)stopAudio();else play()});
       audio.addEventListener("ended",()=>{b.classList.remove("on");if(curAudio===audio)curAudio=null});
-      if(auto&&SFX.on)setTimeout(()=>{if(plat.isConnected)play()},900)}
+      if(mine){if(curAudio===audio&&!audio.paused)b.classList.add("on")}
+      else if(auto&&SFX.on&&!pickAudio)setTimeout(()=>{if(plat.isConnected&&!pickAudio)play()},900)}
     if(credit&&typeof d.link==="string"&&/^https:\/\/www\.deezer\.com\//.test(d.link)&&(okUrl(d.preview)||okUrl(d.cover))){credit.replaceChildren("Preview and cover from ",h("a",{href:d.link,target:"_blank",rel:"noopener"},"Deezer"));credit.hidden=false}})}
 
 /* ================= daily & practice ================= */
@@ -1277,7 +1286,7 @@ async function startDaily(){sfx.click();const s=dailyState();if(!s)return noDail
 async function startPractice(){sfx.click();const s={prompts:mixSet(4,2,1,Math.random,avoidSet()),picks:[],results:[]};const ctx={mode:"practice",state:s,label:"Practice",save(){}};if(await ensureJudge(ctx.label))soloStep(ctx)}
 function soloStep(ctx){const s=ctx.state,k=s.results.length;if(k>=s.prompts.length)return soloResults(ctx);if(s.picks[k])return soloJudge(ctx,k);const sofar=s.results.reduce((a,r)=>a+r.total,0);
   showAnswer({label:ctx.label,kicker:`Track ${k+1} of ${s.prompts.length} · ${sofar} pts`,idx:s.prompts[k],onSubmit:p=>{s.picks[k]=p;ctx.save();soloJudge(ctx,k)}})}
-async function soloJudge(ctx,k){const s=ctx.state,p=s.picks[k];if(p.song)showJudging(ctx.label,`“${p.song}”${p.artist?" · "+p.artist:""}`,ROOMS[PROMPTS[s.prompts[k]].room].color);
+async function soloJudge(ctx,k){const s=ctx.state,p=s.picks[k];if(p.song)playPick(p.song,p.artist);if(p.song)showJudging(ctx.label,`“${p.song}”${p.artist?" · "+p.artist:""}`,ROOMS[PROMPTS[s.prompts[k]].room].color);
   try{s.results[k]=await judgeSolo(s.prompts[k],p);ctx.save();soloReveal(ctx,k)}catch(e){showJudgeError(ctx.label,e,()=>soloJudge(ctx,k))}}
 function soloReveal(ctx,k){
   const s=ctx.state,r=s.results[k],last=k+1>=s.prompts.length,P=PROMPTS[s.prompts[k]],R=ROOMS[P.room];
@@ -1534,7 +1543,7 @@ function setStatus(t){const el=$("#duelStatus");if(el)el.textContent=t}
 function duelRound(r){
   D.round=r;D.phase="answer";const pr=duelPrompts();
   showAnswer({label:DUEL_LABEL(),kicker:`Round ${r+1} · vs ${oppName()}`,idx:pr[r],battle:true,onSubmit:p=>{D.picks[r]=p;D.phase="wait";push();
-    showJudging(DUEL_LABEL(),p.song?`You picked “${p.song}”`:"Time ran out",ROOMS[PROMPTS[pr[r]].room].color);
+    if(p.song)playPick(p.song,p.artist);showJudging(DUEL_LABEL(),p.song?`You picked “${p.song}”`:"Time ran out",ROOMS[PROMPTS[pr[r]].room].color);
     $("#game .listen h2").textContent="Locked in";$("#game .listen").append(h("p",{class:"hint",id:"duelStatus",style:"color:#fffbf0",text:`Waiting for ${oppName()} to pick`}));duelSync()}});
 }
 async function duelJudge(r,ps){

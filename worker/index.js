@@ -647,7 +647,7 @@ function sameOrigin(request, url) {
 
 // Auxtract (/auxtract, on trial here before it moves to auxtract.com) plays Deezer previews and shows
 // Deezer album covers, so its pages may load audio and images from Deezer's CDN. Nothing else may.
-const AUXTRACT_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.dzcdn.net; media-src https://*.dzcdn.net; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+const AUXTRACT_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.dzcdn.net; media-src data: https://*.dzcdn.net; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 function secure(res, path) {
   const out = new Response(res.body, res);
