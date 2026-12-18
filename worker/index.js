@@ -78,7 +78,7 @@
 import "../public/valuation.js";
 import { lookup } from "./lookup.js";
 import { publicGame, sitemap } from "./gpage.js";
-import { auxtractApi, auxtractReports, auxtractReportDone } from "./auxtract.js";
+import { auxtractApi, auxtractReports, auxtractReportDone, auxtractStats } from "./auxtract.js";
 export { AuxReports } from "./auxtract.js";
 
 const FREE_MS = 24 * 60 * 60 * 1000;
@@ -1635,11 +1635,11 @@ async function adminAuxtract(request, env) {
     await auxtractReportDone(env, Number(form.get("id")));
     return redirect("/admin/auxtract");
   }
-  const rows = await auxtractReports(env);
+  const [rows, st] = await Promise.all([auxtractReports(env), auxtractStats(env)]);
   const KIND = { higher: "Should score higher", missing: "Not in the search", lower: "Scored too high" };
   const list = rows.map((r) => `<tr${r.done ? ' style="opacity:.5"' : ""}><td>${new Date(r.at).toISOString().slice(0, 10)}</td><td>${esc(r.prompt || "(another prompt)")}${r.prompt_id >= 0 ? " <small>#" + r.prompt_id + "</small>" : ""}</td><td><strong>${esc(r.song)}</strong>${r.artist ? "<br>" + esc(r.artist) : ""}</td><td>${KIND[r.kind] || esc(r.kind)}</td><td>${esc(r.note)}</td><td>${r.done ? "Done" : `<form method="post"><input type="hidden" name="id" value="${r.id}"><button class="button quiet" type="submit">Mark done</button></form>`}</td></tr>`).join("");
   const open = rows.filter((r) => !r.done).length;
-  return page("Auxtract song reports", `<h1 class="head">Auxtract song reports</h1><p>${open} open. These come from "We missed a song?" on spawnbook.com/auxtract. Fixes go into the answer key in the Auxtract source.</p>${rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Prompt</th><th>Song</th><th>What happened</th><th>Note</th><th></th></tr></thead><tbody>${list}</tbody></table></div>` : "<p>No reports yet.</p>"}<p><a class="button quiet" href="/admin">Back to accounts</a></p>`);
+  return page("Auxtract song reports", `<h1 class="head">Auxtract song reports</h1><p>${open} open. These come from "We missed a song?" on spawnbook.com/auxtract. Fixes go into the answer key in the Auxtract source.</p>${st ? `<p>Claude verdicts saved: <strong>${st.verdicts}</strong> · Songs players added from Deezer: <strong>${st.songs}</strong> · New verdicts today: <strong>${st.today}</strong>${env.ANTHROPIC_API_KEY ? "" : " · <strong>No ANTHROPIC_API_KEY yet</strong>, so songs outside the answer key use the formula"}</p>` : ""}${rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Prompt</th><th>Song</th><th>What happened</th><th>Note</th><th></th></tr></thead><tbody>${list}</tbody></table></div>` : "<p>No reports yet.</p>"}<p><a class="button quiet" href="/admin">Back to accounts</a></p>`);
 }
 
 async function admin(request, env, url, path) {
