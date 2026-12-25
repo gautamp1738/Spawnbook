@@ -211,7 +211,7 @@ claude-header.top{display:flex;align-items:center;gap:clamp(10px,2vw,24px);paddi
     <div class="howbattle">
       <div><b class="display">Head to head</b>The judge compares both songs for the moment and calls it: by a hair, a clear win or a blowout.</div>
       <div><b class="display">Best of 3, 5 or 7</b>First to win the majority of rounds takes the aux. Time out and you forfeit the round.</div>
-      <div><b class="display">Rooms still count</b>In a dig room the deeper pick wins close calls. In a crowd room the song everyone knows does.</div>
+      <div><b class="display">What wins still counts</b>On a “Deep cuts win” prompt the deeper pick takes close calls. On “Hits win” the song everyone knows does.</div>
     </div>
   </div>
 </section>
@@ -253,11 +253,11 @@ footer b{font-size:2rem;color:var(--cream)}
 <section class="rules" id="scoring" aria-labelledby="rulesTitle">
   <div class="in">
     <h2 class="display" id="rulesTitle">Read the room</h2>
-    <p class="sub">Each daily prompt shows its room before the clock starts. The room decides whether a hit or a deep cut climbs higher.</p>
+    <p class="sub">Every prompt tells you what wins before the clock starts: the best fit, a deep cut, or a hit.</p>
     <div class="rooms">
-      <div class="room vibe"><h3 class="display">Pure vibe</h3><p>Fit is everything. Hits and deep cuts land in the same spot.</p><span class="ex">Driving home alone in the rain.</span></div>
-      <div class="room dig"><h3 class="display">Dig room</h3><p>Deeper cuts climb the grid. Songs under 25M streams score best.</p><span class="ex">Gaming all night with friends, you've got the aux.</span></div>
-      <div class="room crowd"><h3 class="display">Crowd room</h3><p>Everybody has to know it. Songs over 125M streams score best.</p><span class="ex">Karaoke night, bring the house down.</span></div>
+      <div class="room vibe"><h3 class="display">Best fit wins</h3><p>Famous or not, only the fit counts. A hit and a deep cut that fit equally score the same.</p><span class="ex">Driving home alone in the rain.</span></div>
+      <div class="room dig"><h3 class="display">Deep cuts win</h3><p>The fewer people know your pick, the more it scores. Songs under 25M streams score best.</p><span class="ex">Gaming all night with friends, you've got the aux.</span></div>
+      <div class="room crowd"><h3 class="display">Hits win</h3><p>The more people know your pick, the more it scores. Songs over 125M streams score best.</p><span class="ex">Karaoke night, bring the house down.</span></div>
     </div>
     <div class="gridwrap">
       <div>
@@ -266,10 +266,10 @@ footer b{font-size:2rem;color:var(--cream)}
         <p>Obscure and wrong for the moment lands on Too Clever. Songs the judge can't verify top out at Radio Edit.</p>
       </div>
       <div class="card">
-        <div class="rtabs" role="tablist" aria-label="Room grids">
-          <button role="tab" type="button" class="vibe" data-room="vibe" aria-selected="false">Pure vibe</button>
-          <button role="tab" type="button" class="dig" data-room="dig" aria-selected="true">Dig room</button>
-          <button role="tab" type="button" class="crowd" data-room="crowd" aria-selected="false">Crowd room</button>
+        <div class="rtabs" role="tablist" aria-label="Scoring grids">
+          <button role="tab" type="button" class="vibe" data-room="vibe" aria-selected="false">Best fit wins</button>
+          <button role="tab" type="button" class="dig" data-room="dig" aria-selected="true">Deep cuts win</button>
+          <button role="tab" type="button" class="crowd" data-room="crowd" aria-selected="false">Hits win</button>
         </div>
         <div id="homeGrid"></div>
       </div>
@@ -659,9 +659,9 @@ const PROMPTS=[...P_VIBE.map(t=>({t,room:"vibe"})),...P_DIG.map(t=>({t,room:"dig
 const IDX={vibe:[],dig:[],crowd:[]};PROMPTS.forEach((p,i)=>IDX[p.room].push(i));
 
 const ROOMS={
-  vibe:{name:"Pure vibe",short:"Vibe",color:"#2f5bff",light:false,rule:"Pure vibe: fit is everything. Hits and deep cuts land in the same spot.",battle:"Pure vibe room: only fit matters. Popularity doesn't count either way."},
-  dig:{name:"Dig room",short:"Dig",color:"#c8f53c",light:true,rule:"Dig room: deeper cuts climb the grid. Songs under 25M streams score best.",battle:"Dig room: if both songs fit, favor the less-known pick."},
-  crowd:{name:"Crowd room",short:"Crowd",color:"#ff4fa0",light:true,rule:"Crowd room: everybody has to know it. Songs over 125M streams score best.",battle:"Crowd room: if both songs fit, favor the one more people would know and sing along to."}
+  vibe:{name:"Best fit wins",short:"Best fit",color:"#2f5bff",light:false,rule:"Best fit wins: famous or not, only the fit counts.",battle:"Pure vibe room: only fit matters. Popularity doesn't count either way."},
+  dig:{name:"Deep cuts win",short:"Deep cuts",color:"#c8f53c",light:true,rule:"Deep cuts win: the fewer people know your pick, the more it scores. Songs under 25M streams score best.",battle:"Dig room: if both songs fit, favor the less-known pick."},
+  crowd:{name:"Hits win",short:"Hits",color:"#ff4fa0",light:true,rule:"Hits win: the more people know your pick, the more it scores. Songs over 125M streams score best.",battle:"Crowd room: if both songs fit, favor the one more people would know and sing along to."}
 };
 const TIERS={
   banger:{name:"Absolute Banger",short:"Banger",pts:100,color:"#ff3b30",ink:"#fffbf0",shape:"burst",emoji:"💥"},
