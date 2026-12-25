@@ -986,7 +986,9 @@ async function machineReady(){const[a,b]=await Promise.all([loadCatalog(),loadMa
 function loadCatalog(){return CAT.p||(CAT.p=(async()=>{try{
   const C={rows:[],T:[],A:[],C:[],post:new Map()};await addRows(C,await getJSON("/auxtract/songs-1.json"));
   Object.assign(CAT,C,{words:[...C.post.keys()].sort()});
-  (async()=>{try{await addRows(CAT,await getJSON("/auxtract/songs-2.json"));CAT.words=[...CAT.post.keys()].sort();CAT.full=true}catch(e){}})();
+  (async()=>{try{await addRows(CAT,await getJSON("/auxtract/songs-2.json"));CAT.words=[...CAT.post.keys()].sort()}catch(e){}
+    try{await addRows(CAT,await getJSON("/auxtract/songs-3.json"));CAT.words=[...CAT.post.keys()].sort()}catch(e){}
+    CAT.full=true;keyCache.clear()})();
   return true}catch(e){return false}})())}
 function lowerBound(arr,x){let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;if(arr[m]<x)lo=m+1;else hi=m}return lo}
 function editWithin(a,b,max){const la=a.length,lb=b.length;if(Math.abs(la-lb)>max)return max+1;let prev=Array.from({length:lb+1},(_,j)=>j),cur=new Array(lb+1);
