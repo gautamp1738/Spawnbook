@@ -11,14 +11,12 @@ on:
   schedule:
     # The board reads Roblox at 1:30 PM Pacific, during Roblox's busiest hours, so day-to-day
     # changes compare like with like. GitHub starts scheduled runs anywhere from minutes to hours
-    # late (2 to 5 hours in Oct and Nov 2026), so the schedule starts about 4 hours early and an
-    # early start waits for 1:30 PM (see "Wait for 1:30 PM Pacific"). GitHub also drops runs when
-    # it's busy, so backups follow; each quits straight away if today's board is already out.
-    # Times are UTC: 17:33 UTC is 9:33 AM Pacific in winter and 10:33 AM in summer.
-    - cron: "33 17 * * *"
-    - cron: "7 19 * * *"
-    - cron: "41 20 * * *"
-    - cron: "7 23 * * *"
+    # late, and in December 2026 up to 14 hours late, which pushed all four of the old tries past
+    # midnight and lost four days (Dec 1, 10, 11 and 14). So a try is scheduled every two hours,
+    # all day: however late GitHub is, some land between 8:30 AM and midnight Pacific. The first
+    # to land waits for 1:30 PM (see "Wait for 1:30 PM Pacific"), and the rest quit straight away
+    # once today's board is out.
+    - cron: "17 */2 * * *"
   # Lets you start a run by hand from the Actions tab.
   workflow_dispatch:
   # Runs whenever this file changes, to check a new version works. It waits for 1:30 PM Pacific
