@@ -483,18 +483,17 @@ th.r, td.r, .mini .r { text-align: right; }
   .about-text { grid-column: 4 / span 9; }
 }
 
-/* ---------- footer: contact as the headline ---------- */
-.foot { background: var(--accent); color: var(--accent-ink); min-height: 78svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; gap: 2rem; padding-block: 2.5rem 2rem; }
+/* ---------- footer ---------- */
+.foot { background: var(--accent); color: var(--accent-ink); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-block: 1.75rem 1.5rem; }
 .foot :focus-visible { outline-color: var(--accent-ink); }
 .foot a { color: var(--accent-ink); }
-.foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; font-size: var(--step-small); }
-.foot-top p { max-width: 34ch; }
-.foot-mail { align-self: end; font-family: var(--font-display); font-weight: 800; font-size: min(11rem, calc((100vw - 2.6rem) / 7.3)); line-height: 0.86; letter-spacing: -0.005em; text-transform: none; }
-.foot-mail a { text-decoration: none; overflow-wrap: anywhere; }
-.foot-mail .at { display: block; }
+.foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; font-size: var(--step-small); }
+.foot-top p { max-width: 50ch; }
+.foot-mail { font-family: inherit; font-weight: 600; font-size: 1rem; line-height: 1.4; letter-spacing: 0; text-transform: none; }
+.foot-mail a { text-decoration: underline; text-underline-offset: 0.25em; overflow-wrap: anywhere; }
 .foot-copy { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: var(--step-small); }
-.foot-copy .button { background: var(--accent-ink); color: var(--accent); }
-@media (hover: hover) and (pointer: fine) { .foot-copy .button:hover { background: var(--bg); color: var(--ink); } }
+.foot-copy .button { background: none; color: inherit; min-height: 2.75rem; padding: 0; font-size: inherit; font-weight: 400; text-decoration: underline; text-underline-offset: 0.25em; }
+@media (min-width: 40em) { .foot { grid-template-columns: auto minmax(0, 1fr); align-items: center; } .foot-top, .foot-meta { grid-column: 1 / -1; } }
 .foot-meta { display: grid; gap: 1rem 2rem; font-size: var(--step-small); }
 .foot-meta ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; padding: 0; margin: 0; }
 .foot-meta ul a { display: inline-block; padding-block: 0.4rem; }
