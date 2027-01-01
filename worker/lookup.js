@@ -397,7 +397,7 @@ function analyse(ctx) {
   if (QUIET_GENRES.includes(g.genre_l1)) add(check, 45, g.genre_l1 + " games rarely break out", "Puzzle, party, obby and shooter games were 31% of the young games that stayed small in our study, and none of the 42 recent hits.");
   if (/tycoon/i.test(g.genre_l2 || "") || /tycoon/i.test(g.name)) add(good, 40, "Tycoons do well", "Tycoons were 29% of recent hits in our study, against 10% of young games that stayed small.");
   if (ANIMAL.test(g.name)) add(good, 40, "Animal, egg or pet theme", "36% of recent hits have one, against 10% of young games that stayed small. Steal An Egg made it the theme of the moment.");
-  if (wave) add(know, 45, "Follows a current trend", "Its name follows a trend (steal, grow, brainrot, RNG and the like). Trend games can rise fast and fade fast, so we price them on 1 to 2 months of earnings instead of 3 to 6.");
+  if (wave) add(know, 45, "Follows a current trend", "Its name follows a trend (steal, grow, brainrot, RNG and the like). Trend games can rise fast and fade fast, so check whether its players hold after each update.");
 
   // Servers.
   if (g.maxPlayers) {

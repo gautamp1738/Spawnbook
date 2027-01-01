@@ -21,16 +21,22 @@
    Games not on Top Earning earn less than the last game on the chart, so that's their ceiling.
 
    Months of revenue depend on age, because survival is the best evidence that a game will last.
-   Under six months old, most games fade fast, so the genre's typical range applies: 1–2 months for
-   fast-rise games, 3–6 for slow builders (Blue Lock: Rivals sold for about 3 months of developer
-   revenue near its peak; Naavik's David Taylor says short-lived games often go for 1–2). A game
-   still earning at six months to a year gets 4–9 months, and after a year 8–18, centered on the
-   year of revenue that analysts, published guides and the reported deals put established games at.
+   Under six months old, a game gets 0.7 to 1.8 months, 1 in the middle. That's what really happened
+   to the 112 board games we'd followed for eight weeks by Dec 31, 2026: taking revenue as moving with
+   players, the typical one went on to earn about one more month of that day's revenue in total, and
+   half of them between 0.7 and 1.8. Slow-build genres did no better than fast-rise ones (0.95 against
+   1.1), so both use the same range. Before that we used 1 to 2 months for fast-rise games and 3 to 6
+   for slow builders, which was several times too high. All 112 games are from one autumn, so the
+   range should be checked again as more games reach eight weeks.
+   A game still earning at six months to a year gets 4-9 months, and after a year 8-18, centered on
+   the year of revenue that analysts, published guides and the reported deals put established games
+   at. We haven't been able to test those two against our own readings.
    When we've tracked a game 4 weeks we use its measured decline instead: its future revenue adds up
-   to one month's revenue divided by the share it loses a month, capped at 12 months under six
-   months old (four weeks can't prove a young game will last) and 18 after that. Every range is
-   placed lower when the game is falling, and an older game that's falling is priced like a younger
-   one. Upside isn't priced in: buyers pay for it with a stake or revenue share instead.
+   to one month's revenue divided by the share it loses a month. Under six months old that's held to
+   0.7 to 2 months, because even games that had held steady for four weeks typically lost about half
+   their players in the next four. After that the cap is 18. Every range is placed lower when the game
+   is falling, and an older game that's falling is priced well below its age. Upside isn't priced in:
+   buyers pay for it with a stake or revenue share instead.
 
    The range is a likely range, not best case to worst case. The two uncertainties (revenue, months)
    are combined the way independent errors are, rather than multiplying both worst cases together. */
@@ -40,13 +46,14 @@
   var DEVEX = 0.0038;       // dollars per earned Robux (Roblox's DevEx rate since Sept 2025)
   var PER_VISIT = 0.008;    // rough rule, only for the calculator when someone types visits
   var PER_PLAYER_MAX = 3;   // a small game ranked high still gets at most 3× typical earnings per player
-  var MONTHS = { rocket: [1, 1.5, 2], staircase: [3, 4.5, 6], settled: [4, 6, 9], established: [8, 12, 18] };
+  var MONTHS = { rocket: [0.7, 1, 1.8], staircase: [0.7, 1, 1.8], fading: [2, 3, 4.5], settled: [4, 6, 9], established: [8, 12, 18] };
   var SETTLED_DAYS = 183, ESTABLISHED_DAYS = 365; // six months, a year
-  var CAP_YOUNG = 12, CAP_OLD = 18;               // most months a measured decline can give
-  var LOWER = { established: "settled", settled: "staircase" }; // where a falling older game is priced
+  var CAP_YOUNG = 2, CAP_OLD = 18;                // most months a measured decline can give
+  var FLOOR_YOUNG = 0.7, FLOOR_OLD = 1;           // and the fewest
+  var LOWER = { established: "settled", settled: "fading" }; // where a falling older game is priced
   // How far each revenue estimate could reasonably be off, as a factor either way.
   var K_REV = { seller: 1, rank: 1.3, capped: 1.6, visits: 2, offchart: 2, unknown: 2.5 };
-  var K_MONTHS = { measured: 1.2, genre: 1.25, age: 1.4, fixed: 1 };
+  var K_MONTHS = { measured: 1.5, genre: 1.6, age: 1.4, fixed: 1 };
 
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
   function median(xs) {
@@ -135,7 +142,7 @@
     if (o.decay > 0) {
       // Without an age (the calculator), the owner's own long-run decline gets the higher cap.
       var cap = old || o.age == null ? CAP_OLD : CAP_YOUNG;
-      return { mid: clamp(1 / o.decay, 1, cap), k: K_MONTHS.measured, basis: "measured", decay: o.decay, cap: cap, capped: 1 / o.decay > cap, tier: tier };
+      return { mid: clamp(1 / o.decay, cap === CAP_OLD ? FLOOR_OLD : FLOOR_YOUNG, cap), k: cap === CAP_OLD ? 1.2 : K_MONTHS.measured, basis: "measured", decay: o.decay, cap: cap, capped: 1 / o.decay > cap, tier: tier };
     }
     var used = tier, f = 1, why = null;
     if (o.week != null && o.week <= -0.2) { f = 0.75; why = "falling"; if (old) used = LOWER[tier]; }
@@ -210,8 +217,8 @@
   function monthsWhy(v) {
     var m = v.months;
     if (m.basis === "measured") {
-      var s0 = "It's losing about " + Math.round(m.decay * 100) + "% of its players a month, so we price it at about " + trim(m.mid) + " months of revenue";
-      if (m.capped) s0 += ", the most we give " + (m.cap === CAP_OLD ? "any game" : "a game under six months old, because four weeks can't prove it will last");
+      var s0 = "It's losing about " + Math.round(m.decay * 100) + "% of its players a month, so we price it at about " + trim(m.mid) + (trim(m.mid) === "1" ? " month" : " months") + " of revenue";
+      if (m.capped) s0 += ", the most we give " + (m.cap === CAP_OLD ? "any game" : "a game under six months old, because most games that hold for four weeks still fall in the next four");
       return s0 + ".";
     }
     if (m.tier !== m.shape) {
@@ -219,7 +226,7 @@
       return AGE_TEXT[m.tier] + ", but players fell over 20% this week, so we price it like a younger game: " + trim(m.mid) + " months of revenue.";
     }
     var s = (m.shape === "established" || m.shape === "settled" ? AGE_TEXT[m.shape] + ". Games that last that long usually sell for " + m.band[0] + " to " + m.band[2]
-      : m.shape === "staircase" ? "Slow-build genre, usually " + m.band[0] + " to " + m.band[2] : "Fast-rise genre, usually " + m.band[0] + " to " + m.band[2]) + " months of revenue";
+      : "Under six months old. The typical young game we've followed went on to earn about one more month of its revenue before it faded. Half earned between " + m.band[0] + " and " + m.band[2]) + " months of revenue";
     if (m.why === "falling") return s + ". Players fell over 20% this week, so we use " + trim(m.mid) + ".";
     if (m.why === "offpeak") return s + ". It's well below its peak, so we use " + trim(m.mid) + ".";
     return s + "; we use " + trim(m.mid) + ".";

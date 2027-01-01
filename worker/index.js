@@ -1,34 +1,28 @@
 // Spawnbook's Cloudflare Worker. It serves the static site in public/ and adds accounts:
-// today's board and its data need a signed-in visitor whose access hasn't run out. Everything
-// else (the landing page, the valuation tool, pricing, the policies) stays public.
+// everything is free and open, and an account adds a watchlist and email or Discord posts.
 //
 // Routes
 //   POST /api/signup        the landing page's form: makes an account with a password and signs the
-//                           visitor in. The account runs on the browser's free pass (below), or
-//                           starts one: one free day either way. plan=dev (the free-plan form on
-//                           /lookup) doesn't need a studio, and next= sends them back to the lookup
-//   (no route)              the free pass: opening a board page without an account starts 24 hours
-//                           of free access, kept in the signed sb_trial cookie
+//                           visitor in. plan=dev (the form on /lookup) doesn't need a studio, and
+//                           next= sends them back to the lookup
+//   POST /api/seen          nav.js reports that a real person is using a page (see "activity")
 //   POST /api/signin        email and password, from /signin
 //   POST /api/signout       ends this browser's session
 //   POST /api/password      sets a password, either from a one-time link (/account#t=...) or,
 //                           for a signed-in visitor, from the change-password form on /account
 //   GET  /api/me            { access: "none" | "active" | "expired", until, email, hasPassword }
 //   GET  /api/referrals     the signed-in visitor's referral link and how many people it brought in
-//   GET  /api/teaser        today's top pick without its name, for the landing page
-//   GET  /board             the full board, for signed-in visitors with access
-//   GET  /data.js           the board's numbers, same rule
-//   GET  /report            the weekly report and its archive, same rule
-//   GET  /report.js         the report's numbers, same rule
+//   GET  /api/teaser        today's top five, for the home page
+//   GET  /board, /data.js   the full board and its numbers
+//   GET  /report, /report.js the weekly report, its archive and its numbers
 //   GET  /track             the track record, public (its track.js names picks only after a week)
 //   GET  /game, /market, /watchlist, /history.js
-//                           game pages, genre trends and the watchlist, with their daily history;
-//                           same rule as the board
+//                           game pages, genre trends and the watchlist, with their daily history
 //   GET  /api/watch         the signed-in member's watched games, with status and notes
 //   POST /api/watch         { action: "add" | "update" | "remove" | "seen", ... } as JSON
 //   GET  /api/live?u=1,2    current Roblox numbers for up to 100 games, cached for 5 minutes
-//   GET  /lookup            look up any Roblox game: the full read, same access as the board, and
-//                           FREE_LOOKUPS a day for any account whose access has ended (the free plan)
+//   GET  /lookup            look up any Roblox game: the full read, up to ANON_LOOKUPS
+//                           games a day without an account
 //   GET  /g, /g/find, /g/<place ID>/<name>
 //                           public game pages, for anyone and for Google (worker/gpage.js)
 //   GET  /sitemap.xml       the public pages and a page for every game in our daily record
@@ -81,11 +75,9 @@ import { publicGame, sitemap } from "./gpage.js";
 import { auxtractApi, auxtractReports, auxtractReportDone, auxtractStats } from "./auxtract.js";
 export { AuxReports } from "./auxtract.js";
 
-const FREE_MS = 24 * 60 * 60 * 1000;
-// Launch offer: every account has full access, free, until the end of Mar 14, 2027 (Pacific).
-// After that date Math.max() below stops mattering and accounts run on their own dates again.
-const PROMO_UNTIL = Date.UTC(2027, 2, 15, 7, 0, 0);
-const PROMO_LABEL = "March 14, 2027";
+// Everything on the site is free since Dec 31, 2026. Accounts still carry an "access until" date, so a
+// paid plan could come back later; new and existing ones get this one, which is as good as never.
+const FREE_UNTIL = Date.UTC(2100, 0, 1);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LINK_MS = 7 * DAY_MS; // how long a password link from the admin page works
 const SESSION_COOKIE = "sb_session";
@@ -123,6 +115,8 @@ export default {
       else if (path === "/api/google-pending") res = await googlePending(request, env);
       else if (path === "/api/password") res = await password(request, env);
       else if (path === "/api/me") res = await me(request, env);
+      else if (path === "/api/seen") res = await seenApi(request, env, ctx);
+      else if (path === "/subscribe" || path === "/subscribe.html") res = redirect("/");
       else if (path === "/api/referrals") res = await referrals(request, env, url);
       else if (path === "/api/teaser") res = await teaser(env, url);
       else if (path === "/api/watch") res = await watch(request, env);
@@ -142,8 +136,8 @@ export default {
       else if (path === "/g" || path.startsWith("/g/")) res = await publicGame(request, env, url, (detail) => trackPage(request, env, url, ctx, detail));
       else if (path === "/sitemap.xml") res = await sitemap(env, url);
       else if (signedInPage(path)) res = await signedIn(request, env, url, signedInPage(path));
-      else if (GATED_DATA.includes(path)) res = await gated(request, env, url, path, ctx);
-      else if (gatedPage(path)) res = await gated(request, env, url, gatedPage(path), ctx);
+      else if (OPEN_DATA.includes(path)) res = await openAsset(request, env, url, path, ctx);
+      else if (openPage(path)) res = await openAsset(request, env, url, openPage(path), ctx);
       else if (path === "/admin" || path.startsWith("/admin/")) res = await admin(request, env, url, path);
       else {
         if (path === "/" && request.method === "GET") trackVisit(request, env, url, ctx);
@@ -237,16 +231,17 @@ function digestText(d, origin) {
 
 // ---------- activity ----------
 // A light record of what people do, for /admin/activity: landing visits (with the site that sent
-// them), free passes started, board pages opened, lookups and sign-ups. A visitor without an
-// account shows as "pass" and the last digits of their pass, so one person's visits group together
-// without naming them. Bots and link previews are left out.
+// them), board pages opened, lookups and sign-ups. A visitor without an account shows as "new visitor".
+// Page loads are counted here on the server, and most of them turned out to be scripts that pass for
+// browsers. So nav.js also sends one /api/seen per page once somebody moves the mouse, taps, types or
+// scrolls: those are the "human" and "arrive" rows, and they're the ones to trust.
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|curl|wget|python|httpclient|headless|lighthouse|monitor|uptime|scan/i;
-function isBot(request) { return BOT_UA.test(request.headers.get("User-Agent") || ""); }
+// Every real browser says which languages it reads. A lot of scripts that copy a browser's name don't.
+function isBot(request) { return BOT_UA.test(request.headers.get("User-Agent") || "") || !request.headers.get("Accept-Language"); }
 function track(env, ctx, type, who, detail, src) {
   const p = call(env, "track", { type, who: String(who || "").slice(0, 120), detail: String(detail || "").slice(0, 200), src: String(src || "").slice(0, 80) }).catch(() => {});
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
 }
-const passWho = (start) => "pass " + String(start || "").slice(-7);
 // The other site a visitor came from, if any ("reddit.com"), from the Referer header.
 function referrer(request, url) {
   try {
@@ -263,11 +258,7 @@ function viaTag(url) {
 }
 // Where a visit came from: the link's tag if it has one, otherwise the referring site.
 function sourceOf(request, url) { return viaTag(url) || referrer(request, url); }
-function visitorWho(request) {
-  const raw = readCookie(request, TRIAL_COOKIE);
-  const m = raw && /^(\d{13})\./.exec(raw);
-  return m ? passWho(m[1]) : "new visitor";
-}
+const visitorWho = () => "new visitor";
 function trackVisit(request, env, url, ctx) {
   if (isBot(request)) return;
   let from = sourceOf(request, url);
@@ -285,13 +276,28 @@ function trackLanding(request, env, url, ctx, path) {
   if (isBot(request)) return;
   track(env, ctx, "land", visitorWho(request), path.replace(/\.html$/, ""), viaTag(url));
 }
+// One real person used a page (see above). "arrive" is the first page of a visit, with where they came
+// from; "human" is every page after that. Nothing is stored in the browser.
+async function seenApi(request, env, ctx) {
+  if (request.method !== "POST") return json({ error: "method" }, 405);
+  if (isBot(request)) return json({ ok: true });
+  let b;
+  try { b = await request.json(); } catch (e) { return json({ error: "bad" }, 400); }
+  b = b || {};
+  let path = String(b.path || "/").replace(/\.html$/, "").replace(/\/+$/, "") || "/";
+  const g = /^\/g\/(\d{3,19})/.exec(path);
+  path = g ? "game pid " + g[1] : /^\/[a-z0-9/_-]{0,60}$/i.test(path) ? path : "other";
+  const src = viaTag({ searchParams: new URLSearchParams({ via: String(b.via || "") }) }) || (/^[a-z0-9.-]{3,80}$/i.test(b.ref || "") ? String(b.ref).toLowerCase().replace(/^www\./, "") : "");
+  const s = await session(request, env);
+  track(env, ctx, b.first === true ? "arrive" : "human", s ? s.email : "new visitor", path, b.first === true ? src : "");
+  return json({ ok: true });
+}
 const isPagePath = (path) => !/^\/(api|admin)(\/|$)/.test(path) && !/\.(?!html$)[a-z0-9]+$/.test(path);
 
 // ---------- the daily top 5, by email and in Discord ----------
 // Every evening (the cron in wrangler.jsonc), after the daily pull, today's top 5 goes to everyone on
 // the email list and to each member's Discord webhook. Someone without an account gets the emails
-// free for FREE_EMAIL_DAYS, then one last email that says so. Emails need Resend (RESEND_API_KEY).
-const FREE_EMAIL_DAYS = 7;
+// free too, for as long as they want it. Emails need Resend (RESEND_API_KEY).
 const DISCORD_HOOK = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,120}$/;
 const ADDRESS = "3094 Pine Valley Road, San Ramon, CA 94583";
 const trimNum = (v) => { const s = v >= 100 ? v.toFixed(0) : v.toFixed(1); return s.indexOf(".") >= 0 ? s.replace(/0+$/, "").replace(/\.$/, "") : s; };
@@ -317,21 +323,19 @@ async function todaysPicks(env, origin) {
   return { date: (BR.META && BR.META.snapshot) || "", picks, total: board.length };
 }
 
-function dailyEmail(today, origin, d, final) {
+function dailyEmail(today, origin, d) {
   const unsub = origin + "/unsubscribe?t=" + d.token;
-  const until = new Date(d.until).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric" });
-  const lines = ["Hi,", "", (final ? "Here's your last free top 5" : "Here's today's top 5") + " from Spawnbook (" + noYear(today.date) + "): young Roblox games growing fast, scored out of 100.", ""];
+  const lines = ["Hi,", "", "Here's today's top 5 from Spawnbook (" + noYear(today.date) + "): young Roblox games growing fast, scored out of 100. Most games like these lose players quickly, so the score says how a game is doing today, not how it will do next.", ""];
   today.picks.forEach((p, i) => {
     lines.push((i + 1) + ". " + p.name + " (score " + p.score + ")");
     lines.push("   " + commas(p.players) + " playing, " + shortNum(p.perDay) + " visits a day, " + (p.genre ? p.genre + ", " : "") + p.age + " days old. Estimated price about " + usd(p.price) + ".");
     lines.push("   " + gameUrl(p.pid), "");
   });
   lines.push("The full board has all " + today.total + " games, with prices, red flags and how to reach each owner:", origin + "/board", "");
-  if (!d.member) lines.push(final ? "That was the last of your free week. The full board is free with an account until " + PROMO_LABEL + ", then $500 a month: " + origin + "/subscribe" : "These emails are free until " + until + ". The full board is free with an account until " + PROMO_LABEL + ": " + origin + "/subscribe", "");
   lines.push("Gautam Prasanna", "Spawnbook, spawnbook.com", "", ADDRESS, "Unsubscribe: " + unsub);
   return {
     to: d.email,
-    subject: final ? "Your last free top 5 from Spawnbook" : "Today's top 5 young Roblox games (" + noYear(today.date) + ")",
+    subject: "Today's top 5 young Roblox games (" + noYear(today.date) + ")",
     text: lines.join("\n"),
     headers: { "List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
@@ -403,8 +407,7 @@ async function sendDailyPicks(env, origin, opts) {
 
   if (emailOn(env)) {
     const due = (await call(env, "daily-email-due", { date: today.date })).rows || [];
-    const now = Date.now();
-    const all = due.map((d) => { const final = !d.member && d.until <= now; return { email: d.email, final, msg: dailyEmail(today, origin, d, final) }; });
+    const all = due.map((d) => ({ email: d.email, final: false, msg: dailyEmail(today, origin, d) }));
     for (let i = 0; i < all.length; i += 100) {
       const chunk = all.slice(i, i + 100);
       const r = await sendEmailBatch(env, chunk.map((x) => x.msg));
@@ -476,10 +479,6 @@ function alertEmail(board, list, d, origin) {
   });
   if (rest.length) lines.push((rest.length === 1 ? "One more fits too: " : rest.length + " more fit too: ") + rest.map((g) => g.name).join(", ") + ". They're on the " + (rest.every((g) => g.small) ? "small-games list: " + origin + "/board?via=alert#small" : "board: " + origin + "/board?via=alert"), "");
   lines.push("We send each game once, so these won't come again. To change what you buy, or turn these emails off, go to your Leads page: " + origin + "/leads", "");
-  if (d.until - Date.now() < 3 * DAY_MS) {
-    const until = new Date(d.until).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric" });
-    lines.push("Your access runs until " + until + ". To keep the board and these emails after that, subscribe: " + origin + "/subscribe", "");
-  }
   lines.push("Gautam Prasanna", "Spawnbook, spawnbook.com", "", ADDRESS, "Stop these emails: " + unsub);
   return {
     to: d.email,
@@ -544,16 +543,15 @@ async function dailyEmailApi(request, env, url, ctx) {
   }
   const email = String(b.email || (s ? s.email : "")).trim().toLowerCase().slice(0, 200);
   if (!validEmail(email)) return done({ error: "email" }, 400);
-  const r = await call(env, "daily-email-add", { email, token: randomToken(), until: Date.now() + FREE_EMAIL_DAYS * DAY_MS, source: String(b.source || "").slice(0, 40) });
+  const r = await call(env, "daily-email-add", { email, token: randomToken(), until: FREE_UNTIL, source: String(b.source || "").slice(0, 40) });
   if (r.limited) return done({ error: "busy" }, 429);
   if (r.fresh) {
     track(env, ctx, "email", email, String(b.source || ""));
-    const member = !!(s && s.email === email && s.until > Date.now());
     const unsub = url.origin + "/unsubscribe?t=" + r.token;
     const p = sendEmail(env, {
       to: email,
       subject: "You're in: Spawnbook's daily top 5",
-      text: ["Hi,", "", "Thanks for signing up. Every evening, Pacific time, you'll get Spawnbook's top 5 young Roblox games: the small games growing fastest, scored out of 100." + (member ? "" : " It's free for the next " + FREE_EMAIL_DAYS + " days."), "", "The full board is at " + url.origin + "/board", "", "Gautam Prasanna", "Spawnbook, spawnbook.com", "", ADDRESS, "Unsubscribe: " + unsub].join("\n"),
+      text: ["Hi,", "", "Thanks for signing up. Every evening, Pacific time, you'll get Spawnbook's top 5 young Roblox games: the small games growing fastest, scored out of 100.", "", "The full board is at " + url.origin + "/board", "", "Gautam Prasanna", "Spawnbook, spawnbook.com", "", ADDRESS, "Unsubscribe: " + unsub].join("\n"),
       headers: { "List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     });
     if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
@@ -696,12 +694,9 @@ const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const passwordProblem = (p) => (p.length < MIN_PASSWORD ? "short" : p.length > MAX_PASSWORD ? "long" : null);
 
 // Where to send someone after they sign in: only our own pages, never another site.
-function nextPath(value, until) {
-  // The free plan's lookup and the public game pages work whatever the account's access.
+function nextPath(value) {
   if (/^\/(?:lookup|g\/\d{3,19})(?:[/?][\w\-.~%=&/]*)?$/.test(value) && !value.includes("..")) return value;
-  if (GATED_PAGES.includes(value)) return until <= Date.now() ? "/subscribe" : value;
-  if (value === "/subscribe" || value === "/account" || SIGNED_IN_PAGES.includes(value)) return value;
-  return until > Date.now() ? "/board" : "/subscribe";
+  return OPEN_PAGES.includes(value) || value === "/account" || SIGNED_IN_PAGES.includes(value) ? value : "/board";
 }
 
 // Pages for any signed-in account, whether or not its access has run out.
@@ -711,12 +706,13 @@ function signedInPage(path) {
   return null;
 }
 
-// Pages and data files that need a signed-in visitor whose access hasn't run out.
-const GATED_PAGES = ["/board", "/report", "/game", "/market", "/watchlist", "/lookup"];
-const GATED_DATA = ["/data.js", "/report.js", "/history.js"];
+// The board pages and the data behind them. Open to everyone; the Worker serves them so it can count
+// them and keep the data files out of search results.
+const OPEN_PAGES = ["/board", "/report", "/game", "/market", "/watchlist", "/lookup"];
+const OPEN_DATA = ["/data.js", "/report.js", "/history.js"];
 // "/board", "/board.html", "/board/anything" all mean the board page.
-function gatedPage(path) {
-  for (const p of GATED_PAGES) if (path === p || path.startsWith(p + ".") || path.startsWith(p + "/")) return p;
+function openPage(path) {
+  for (const p of OPEN_PAGES) if (path === p || path.startsWith(p + ".") || path.startsWith(p + "/")) return p;
   return null;
 }
 
@@ -748,39 +744,6 @@ async function session(request, env) {
   return s.email ? Object.assign(s, { token }) : null;
 }
 
-// ---------- the free 24-hour pass ----------
-// Anyone who opens a board page without an account gets 24 hours of access, no sign-up needed. The
-// pass is a cookie holding when it started, signed with a key kept in the Store, so it can't be
-// edited to last longer. It's remembered for 30 days, so the same browser gets one free day.
-// Clearing cookies starts a new one; that's accepted, the same as signing up with a second email.
-const TRIAL_COOKIE = "sb_trial";
-const TRIAL_REMEMBER = 30 * DAY_MS;
-let trialKey = null;
-
-async function trialSig(env, start) {
-  if (!trialKey) {
-    const { secret } = await call(env, "trial-secret", {});
-    trialKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  }
-  const mac = await crypto.subtle.sign("HMAC", trialKey, new TextEncoder().encode("spawnbook-trial:" + start));
-  return Array.from(new Uint8Array(mac).slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// The visitor's pass, or null when they have none (or it was tampered with).
-async function readTrial(request, env) {
-  const raw = readCookie(request, TRIAL_COOKIE);
-  const m = raw && /^(\d{13})\.([0-9a-f]{32})$/.exec(raw);
-  if (!m) return null;
-  const start = Number(m[1]), now = Date.now();
-  if (start > now + 60e3 || now - start > TRIAL_REMEMBER) return null;
-  if ((await trialSig(env, start)) !== m[2]) return null;
-  return { start, until: start + FREE_MS, active: now < start + FREE_MS };
-}
-
-async function trialCookie(env, start) {
-  return TRIAL_COOKIE + "=" + start + "." + (await trialSig(env, start)) + "; Path=/; Max-Age=" + Math.round(TRIAL_REMEMBER / 1000) + "; HttpOnly; Secure; SameSite=Lax";
-}
-
 // ---------- accounts ----------
 
 async function signup(request, env, ctx) {
@@ -790,7 +753,7 @@ async function signup(request, env, ctx) {
   // The free-plan form on /lookup: no studio needed, and errors go back to the lookup.
   const dev = get("plan") === "dev";
   const next = get("next").slice(0, 300);
-  const nextOk = nextPath(next, Date.now()) === next;
+  const nextOk = nextPath(next) === next;
   const back = (code) => (dev && nextOk ? redirect(next + (next.includes("?") ? "&" : "?") + "se=" + code + "#free") : redirect("/?e=" + code + "#signup"));
 
   // Bots fill in every field, including the hidden one people never see.
@@ -808,17 +771,12 @@ async function signup(request, env, ctx) {
   if (bad) return back("password-" + bad);
   if (get("agree") !== "yes") return back("agree");
 
-  // An account runs on the same free day as the browser's pass: it doesn't add another one.
-  const t = await readTrial(request, env);
-  const now = Date.now();
-  const until = Math.max(t ? t.until : now + FREE_MS, PROMO_UNTIL);
   const token = randomToken();
-  const r = await call(env, "signup", { email, name, company, role, password: pw, token, until, ref: /^[a-z0-9]{6,16}$/.test(ref) ? ref : null });
+  const r = await call(env, "signup", { email, name, company, role, password: pw, token, until: FREE_UNTIL, ref: /^[a-z0-9]{6,16}$/.test(ref) ? ref : null });
   if (r.exists) return redirect("/signin?e=exists" + (dev && nextOk ? "&next=" + encodeURIComponent(next) : ""));
   track(env, ctx, "signup", email, company || (dev ? "free plan" : ""));
-  const headers = new Headers({ Location: dev && nextOk ? next : nextPath("", r.until), "Cache-Control": "no-store" });
+  const headers = new Headers({ Location: dev && nextOk ? next : nextPath(""), "Cache-Control": "no-store" });
   headers.append("Set-Cookie", sessionCookie(token));
-  if (!t) headers.append("Set-Cookie", await trialCookie(env, now));
   return new Response(null, { status: 303, headers });
 }
 
@@ -834,7 +792,7 @@ async function signin(request, env) {
   const token = randomToken();
   const r = await call(env, "signin", { email, password: pw.slice(0, MAX_PASSWORD), token });
   if (!r.ok) return back(r.reason || "bad");
-  return redirect(nextPath(next, r.until), { "Set-Cookie": sessionCookie(token) });
+  return redirect(nextPath(next), { "Set-Cookie": sessionCookie(token) });
 }
 
 // ---------- Sign in with Google ----------
@@ -920,7 +878,7 @@ async function googleBack(request, env, url) {
   const token = randomToken();
   const r = await call(env, "google-signin", { email, sub: String(c.sub), token });
   if (r.ok) {
-    headers.set("Location", nextPath(next || "", r.until));
+    headers.set("Location", nextPath(next || ""));
     headers.append("Set-Cookie", sessionCookie(token));
     return new Response(null, { status: 303, headers });
   }
@@ -955,17 +913,13 @@ async function googleFinish(request, env, ctx) {
   if (!name || (!company && !dev)) return back("missing");
   if (get("agree") !== "yes") return back("agree");
 
-  // Same free day as the browser's pass, the same as signing up with a password.
-  const t = await readTrial(request, env);
-  const now = Date.now();
   const token = randomToken();
-  const r = await call(env, "google-finish", { hash: await sha256(pend), name, company, role, token, until: Math.max(t ? t.until : now + FREE_MS, PROMO_UNTIL) });
+  const r = await call(env, "google-finish", { hash: await sha256(pend), name, company, role, token, until: FREE_UNTIL });
   if (!r.ok) return redirect("/signin?e=google-expired", { "Set-Cookie": CLEAR_GNEW });
   if (r.created) track(env, ctx, "signup", r.email, company || (dev ? "free plan" : ""));
-  const headers = new Headers({ Location: nextPath(r.next || "", r.until), "Cache-Control": "no-store" });
+  const headers = new Headers({ Location: nextPath(r.next || ""), "Cache-Control": "no-store" });
   headers.append("Set-Cookie", sessionCookie(token));
   headers.append("Set-Cookie", CLEAR_GNEW);
-  if (!t) headers.append("Set-Cookie", await trialCookie(env, now));
   return new Response(null, { status: 303, headers });
 }
 
@@ -992,7 +946,7 @@ async function password(request, env) {
     const token = randomToken();
     const r = await call(env, "set-by-link", { linkHash: await sha256(t), password: pw, token });
     if (!r.ok) return back("link");
-    return redirect(nextPath("", r.until), { "Set-Cookie": sessionCookie(token) });
+    return redirect(nextPath(""), { "Set-Cookie": sessionCookie(token) });
   }
 
   const s = await session(request, env);
@@ -1006,9 +960,7 @@ async function password(request, env) {
 async function me(request, env) {
   const s = await session(request, env);
   if (!s) {
-    // No account: say whether they have a free pass, and how long it has left.
-    const t = await readTrial(request, env);
-    return json({ access: "none", trial: t ? { active: t.active, start: t.start, until: t.until } : null, google: googleOn(env) });
+    return json({ access: "none", google: googleOn(env) });
   }
   return json({ access: s.until > Date.now() ? "active" : "expired", until: s.until, email: s.email, hasPassword: !!s.hasPassword, hasGoogle: !!s.hasGoogle, name: s.name || "", company: s.company || "", google: googleOn(env) });
 }
@@ -1061,11 +1013,6 @@ async function watch(request, env) {
 // Current numbers straight from Roblox for the watchlist and game pages. The daily history only
 // updates once a day; this fills in "right now". Answers are cached for five minutes per set of games.
 async function live(request, env, url) {
-  const s = await member(request, env);
-  if (!s) {
-    const t = await readTrial(request, env);
-    if (!t || !t.active) return json({ error: "signin" }, 401);
-  }
   const ids = Array.from(new Set(String(url.searchParams.get("u") || "").split(",").map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))).sort((a, b) => a - b).slice(0, 100);
   if (!ids.length) return json({ at: Date.now(), games: {} });
   const key = new Request("https://live.spawnbook.internal/" + ids.join(","));
@@ -1094,36 +1041,26 @@ async function live(request, env, url) {
   return res;
 }
 
-// Look up any Roblox game: as many as they like with the board's access (an active account, or a
-// free pass that's still running), or FREE_LOOKUPS different games a day (UTC) on the free plan, for
-// any account whose access has ended. Opening a game again the same day doesn't count twice. Free
-// lookups don't show board ranks or today's top games. The work is in worker/lookup.js.
-const FREE_LOOKUPS = 5;
+// Look up any Roblox game, no account needed. Each new game costs several calls to Roblox, so a visitor
+// without an account gets ANON_LOOKUPS different games a day (UTC) from one address; opening a game
+// again the same day doesn't count twice. The address is kept only as a scrambled code, for a week.
+// The work is in worker/lookup.js.
+const ANON_LOOKUPS = 40;
 async function lookupApi(request, env, url, ctx) {
   const s = await session(request, env);
-  let who, free = false;
-  if (s) {
-    who = s.email;
-    free = s.until <= Date.now();
-  } else {
-    const t = await readTrial(request, env);
-    if (!t || !t.active) return json({ error: "account", max: FREE_LOOKUPS }, 401);
-    who = passWho(t.start);
-  }
   const examples = url.searchParams.has("examples");
-  if (!free) return lookup(env, url, (g) => { if (!examples) track(env, ctx, "lookup", who, String(g.name || "").slice(0, 120) + " u " + g.uid); });
-
+  const log = (g) => { if (!examples) track(env, ctx, "lookup", s ? s.email : "new visitor", String(g.name || "").slice(0, 120) + " u " + g.uid); };
+  if (s) return lookup(env, url, log);
   const today = new Date().toISOString().slice(0, 10);
+  const who = "ip:" + (await sha256("lookup|" + today + "|" + (request.headers.get("CF-Connecting-IP") || ""))).slice(0, 24);
   const used = examples ? [] : (await call(env, "free-used", { who, day: today })).uids || [];
-  return lookup(env, url, (g, body) => {
-    if (!used.includes(g.uid)) {
-      used.push(g.uid);
+  return lookup(env, url, (g) => {
+    if (!examples && !used.includes(g.uid)) {
       const p = call(env, "free-add", { who, day: today, uid: g.uid }).catch(() => {});
       if (ctx && ctx.waitUntil) ctx.waitUntil(p);
     }
-    body.free = { left: Math.max(0, FREE_LOOKUPS - used.length), max: FREE_LOOKUPS };
-    track(env, ctx, "lookup", who, String(g.name || "").slice(0, 120) + " u " + g.uid, "free plan");
-  }, { free: true, max: FREE_LOOKUPS, allow: (uid) => used.length < FREE_LOOKUPS || used.includes(uid) });
+    log(g);
+  }, { max: ANON_LOOKUPS, allow: (uid) => used.length < ANON_LOOKUPS || used.includes(uid) });
 }
 
 // ---------- verified leads ----------
@@ -1191,10 +1128,7 @@ async function findApi(request, env, ctx) {
   try { b = await request.json(); } catch (e) { return json({ error: "bad" }, 400); }
   b = b || {};
   const s = await session(request, env);
-  let who = null;
-  if (s && s.until > Date.now()) who = s.email;
-  else if (!s) { const t = await readTrial(request, env); if (t && t.active) who = passWho(t.start); }
-  if (!who) return json({ error: "access" }, 403);
+  const who = s ? s.email : "new visitor";
   if (b.kind === "draft") {
     const pid = posInt(b.pid, Number.MAX_SAFE_INTEGER);
     if (!pid) return json({ error: "bad" }, 400);
@@ -1507,44 +1441,23 @@ async function sellSteps(request, env, url, path) {
 
 // ---------- the board ----------
 
-async function gated(request, env, url, assetPath, ctx) {
-  const s = await session(request, env);
+async function openAsset(request, env, url, assetPath, ctx) {
   const isData = assetPath.endsWith(".js");
-  let passStart = null;
-  const shut = (to) => (isData
-    ? new Response("/* Open spawnbook.com to see today's board. */\n", { status: 401, headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" } })
-    : redirect(to));
-  let setCookie = null;
-  // The lookup page stays open after access ends: it offers the free plan instead.
-  const freeOk = assetPath === "/lookup";
-  if (s) {
-    // An account decides on its own: a used-up account doesn't get a new free pass.
-    if (s.until <= Date.now() && !freeOk) return shut("/subscribe");
-  } else {
-    const t = await readTrial(request, env);
-    if (t && !t.active && !freeOk) return shut("/subscribe?over=1");
-    if (t) passStart = t.start;
-    else {
-      // No account and no pass yet: opening a board page starts the free 24 hours.
-      if (isData) return shut("/");
-      passStart = Date.now();
-      setCookie = await trialCookie(env, passStart);
-    }
-  }
   if (!isData && !isBot(request)) {
+    const s = await session(request, env);
     const page = assetPath.slice(1);
     const id = page === "game" ? (url.searchParams.get("pid") ? " pid " + url.searchParams.get("pid") : url.searchParams.get("u") ? " u " + url.searchParams.get("u") : "") : "";
-    track(env, ctx, setCookie ? "pass" : "view", s ? s.email : passWho(passStart), page + id);
+    track(env, ctx, "view", s ? s.email : "new visitor", page + id);
   }
   const asset = await env.ASSETS.fetch(new Request(new URL(assetPath, url), { headers: request.headers }));
   const res = new Response(asset.body, asset);
-  res.headers.set("Cache-Control", "private, no-store");
-  res.headers.set("X-Robots-Tag", "noindex");
-  if (setCookie) res.headers.append("Set-Cookie", setCookie);
+  res.headers.set("Cache-Control", isData ? "public, max-age=300" : "no-cache");
+  // Pages that depend on a link's ?pid= or on who's signed in have nothing for Google to index.
+  if (isData || ["/game", "/watchlist", "/lookup"].includes(assetPath)) res.headers.set("X-Robots-Tag", "noindex");
   return res;
 }
 
-// Today's top pick, minus its name, so the landing page can show what's behind the sign-up.
+// Today's top five, for the home page, without loading the whole board.
 async function teaser(env, url) {
   const asset = await env.ASSETS.fetch(new Request(new URL("/data.js", url)));
   if (!asset.ok) return json({ top: null }, 200, "public, max-age=300");
@@ -1553,19 +1466,11 @@ async function teaser(env, url) {
   if (at < 0) return json({ top: null }, 200, "public, max-age=300");
   const BR = JSON.parse(text.slice(at + "window.BR =".length).trim().replace(/;\s*$/, ""));
   const board = (BR.BOARD || []).slice().sort((a, b) => b[24] - a[24] || b[7] - a[7]);
-  const top = board[0];
-  // How many games are in each size range, and the best score in each, for the landing page's size
-  // switch. Counts only: no names, so the board itself stays behind the free pass.
-  const sizes = { small: { n: 0, top: 0 }, seed: { n: 0, top: 0 }, break: { n: 0, top: 0 }, chart: { n: 0, top: 0 } };
-  board.forEach((r) => { const k = r[7] < 3000 ? "seed" : r[7] < 10000 ? "break" : "chart"; sizes[k].n++; sizes[k].top = Math.max(sizes[k].top, r[24]); });
-  (BR.SMALL || []).forEach((r) => { sizes.small.n++; sizes.small.top = Math.max(sizes.small.top, r[24]); });
   return json({
     date: BR.META && BR.META.snapshot,
     count: board.length,
-    small: (BR.SMALL || []).length,
     checked: (BR.META && BR.META.checked) || null,
-    sizes,
-    top: top ? { score: top[24], age: top[6], players: top[7], visitsPerDay: top[8] } : null,
+    top: board.slice(0, 5).map((r) => ({ pid: r[0], name: r[1], genre: r[4], age: r[6], players: r[7], score: r[24] })),
   }, 200, "public, max-age=300");
 }
 
@@ -1789,13 +1694,12 @@ async function adminActivity(request, env, url, path) {
   for (const r of a.week) wk[r.type] = r;
   const tile = (label, n, sub) => `<div class="tile"><dt>${esc(label)}</dt><dd>${commas(n)}</dd>${sub ? `<p class="tile-sub">${esc(sub)}</p>` : ""}</div>`;
   const tiles = `<dl class="tiles">${[
-    tile("Home page visits", (wk.visit || {}).n || 0, "Not unique people: first-time visitors can't be told apart"),
-    tile("Public game pages opened", (wk.page || {}).n || 0, commas((wk.page || {}).u || 0) + " visitors"),
-    tile("Free passes started", (wk.pass || {}).u || 0),
-    tile("People who opened the board", a.boardWeek),
-    tile("Lookups", (wk.lookup || {}).n || 0, commas((wk.lookup || {}).u || 0) + " people"),
-    tile("Used the game finder", (wk.find || {}).u || 0, commas((wk.find || {}).n || 0) + ((wk.find || {}).n === 1 ? " search" : " searches")),
-    tile("Wrote a message to an owner", (wk.draft || {}).u || 0, commas((wk.draft || {}).n || 0) + ((wk.draft || {}).n === 1 ? " message opened" : " messages opened")),
+    tile("Real visits", (wk.arrive || {}).n || 0, "Someone moved, tapped, typed or scrolled. Trust this one"),
+    tile("Pages those visitors used", ((wk.arrive || {}).n || 0) + ((wk.human || {}).n || 0)),
+    tile("Home page loads", (wk.visit || {}).n || 0, "Includes scripts that pass for browsers"),
+    tile("Game page loads", (wk.page || {}).n || 0, "Includes scripts"),
+    tile("Board loads", a.boardWeek, "Includes scripts"),
+    tile("Lookups", (wk.lookup || {}).n || 0),
     tile("Accounts made", (wk.signup || {}).n || 0),
     tile("Email sign-ups", (wk.email || {}).n || 0),
     tile("Discord connected", (wk.discord || {}).n || 0),
@@ -1807,9 +1711,9 @@ async function adminActivity(request, env, url, path) {
   for (const r of a.boardDaily) (byDay[r.day] = byDay[r.day] || {}).board = r.u;
   const days = Object.keys(byDay).sort().reverse();
   const cell = (d, t, key) => commas(((byDay[d] || {})[t] || {})[key || "n"] || 0);
-  const dayRows = days.map((d) => `<tr><th scope="row">${esc(day(d))}</th><td>${cell(d, "visit")}</td><td>${cell(d, "page")}</td><td>${cell(d, "pass")}</td><td>${commas(byDay[d].board || 0)}</td><td>${cell(d, "lookup")}</td><td>${cell(d, "signup")}</td><td>${cell(d, "email")}</td></tr>`).join("");
+  const dayRows = days.map((d) => `<tr><th scope="row">${esc(day(d))}</th><td><strong>${cell(d, "arrive")}</strong></td><td>${cell(d, "visit")}</td><td>${cell(d, "page")}</td><td>${commas(byDay[d].board || 0)}</td><td>${cell(d, "lookup")}</td><td>${cell(d, "signup")}</td><td>${cell(d, "email")}</td></tr>`).join("");
   const dayTable = days.length
-    ? `<div class="table-box"><table><thead><tr><th scope="col">Day (Pacific)</th><th scope="col">Home page visits</th><th scope="col">Game pages</th><th scope="col">Free passes</th><th scope="col">Opened the board</th><th scope="col">Lookups</th><th scope="col">Accounts</th><th scope="col">Email sign-ups</th></tr></thead><tbody>${dayRows}</tbody></table></div>`
+    ? `<div class="table-box"><table><thead><tr><th scope="col">Day (Pacific)</th><th scope="col">Real visits</th><th scope="col">Home page loads</th><th scope="col">Game page loads</th><th scope="col">Board loads</th><th scope="col">Lookups</th><th scope="col">Accounts</th><th scope="col">Email sign-ups</th></tr></thead><tbody>${dayRows}</tbody></table></div>`
     : `<p>Nothing yet. Activity starts recording from today.</p>`;
 
   // "via x" is a tagged link; the rest are referring sites. Visits with neither are counted too, since
@@ -1832,7 +1736,7 @@ async function adminActivity(request, env, url, path) {
   const last = a.lastPicks ? JSON.parse(a.lastPicks) : null;
   const sentMsg = url.searchParams.get("sent") ? `<p class="msg" role="status">${esc(url.searchParams.get("sent"))}</p>` : "";
   const now = Date.now();
-  const state = (r) => r.state === "off" ? "Unsubscribed" : r.state === "ended" ? "Free week over" : r.access_until > now ? "On (member)" : "On, free until " + shortDay(r.until);
+  const state = (r) => r.state === "off" ? "Unsubscribed" : r.state === "ended" ? "Free week over" : r.access_until > now ? "On (member)" : "On";
   const on = a.emails.filter((r) => r.state === "on").length;
   const emailRows = a.emails.map((r) => `<tr><td><a class="link" href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td>${esc(when(r.created_at))}</td><td>${esc(r.source || "")}</td><td>${esc(state(r))}</td><td>${commas(r.sends)}</td></tr>`).join("");
   const emailTable = a.emails.length
@@ -1858,6 +1762,8 @@ async function adminActivity(request, env, url, path) {
   const label = (r) => {
     if (r.type === "visit") return "Opened the home page" + fromText(r.detail);
     if (r.type === "pass") return "Started a free pass on the " + (r.detail.startsWith("game") ? "page for " + gameName(r.detail) : r.detail + " page");
+    if (r.type === "arrive") return "Real visit: started on " + (r.detail.startsWith("game") ? "the page for " + gameName(r.detail) : r.detail) + fromText(r.src);
+    if (r.type === "human") return "Real visit: used " + (r.detail.startsWith("game") ? "the page for " + gameName(r.detail) : r.detail);
     if (r.type === "view") return "Opened " + (r.detail.startsWith("game") ? "the page for " + gameName(r.detail) : "the " + r.detail + " page");
     if (r.type === "lookup") return "Looked up " + gameName(r.detail) + (r.src === "free plan" ? " (free plan)" : "");
     if (r.type === "find") return "Used the game finder: " + r.detail + (r.src ? " (" + r.src + ")" : "");
@@ -1874,10 +1780,10 @@ async function adminActivity(request, env, url, path) {
     : `<p>Nothing yet.</p>`;
 
   return page("Activity", `${adminNav("activity")}<h1 class="head">Activity</h1>
-<p>What people do on Spawnbook, so you can tell whether outreach and posts bring anyone in. "Where visitors came from" counts the home page, public game pages and any page opened through a tagged link (?via=). "pass" and a number is one visitor without an account; accounts show their email. Bots and link previews are left out. Records are kept 120 days.</p>
+<p>What people do on Spawnbook, so you can tell whether outreach and posts bring anyone in. <strong>Real visits</strong> count only when someone moves the mouse, taps, types or scrolls. Everything called "loads" counts every request that looks like a browser, and most of those are scripts. Accounts show their email. Records are kept 120 days.</p>
 <h2>Last 7 days</h2>${tiles}
 <h2>Day by day</h2>${dayTable}
-<div class="two"><section><h2>Where visitors came from</h2><p class="small muted">Last 7 days: home page and public game page visits, plus any page opened through a tagged link.</p>${fromList}</section><section><h2>Games people looked at</h2>${gameList}</section></div>
+<div class="two"><section><h2>Where visitors came from</h2><p class="small muted">Last 7 days, real visits only. Counting started December 31, 2026.</p>${fromList}</section><section><h2>Games people looked at</h2>${gameList}</section></div>
 <h2>Your tagged links, last 30 days</h2>${taggedList}${tagHelp}
 ${picks}
 ${alerts}
@@ -2511,7 +2417,7 @@ export class Store {
     this.sql.exec("CREATE TABLE IF NOT EXISTS alerts (email TEXT PRIMARY KEY, state TEXT NOT NULL DEFAULT 'on', token TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, last_sent TEXT, sends INTEGER NOT NULL DEFAULT 0)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS alert_sent (email TEXT NOT NULL, pid INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (email, pid))");
     this.seedOwner();
-    this.extendForPromo();
+    this.freeForAll();
   }
 
   // One piece of an owner's upload. Pieces live in a separate object for each lead ("files-<lead>"),
@@ -2544,13 +2450,13 @@ export class Store {
     return !r || r.state === "on";
   }
 
-  // One time only: bring every existing account up to the end of the launch offer. A kv flag stops it
-  // running again, so ending someone's access from the admin page later still sticks.
-  extendForPromo() {
-    if (Date.now() >= PROMO_UNTIL) return;
-    if (this.sql.exec("SELECT v FROM kv WHERE k = ?", "promo_2026_12").toArray().length) return;
-    this.sql.exec("UPDATE signups SET access_until = ? WHERE access_until < ?", PROMO_UNTIL, PROMO_UNTIL);
-    this.sql.exec("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)", "promo_2026_12", String(Date.now()));
+  // One time only: give every existing account free access for good. A kv flag stops it running again,
+  // so ending someone's access from the admin page later still sticks.
+  freeForAll() {
+    if (this.sql.exec("SELECT v FROM kv WHERE k = ?", "free_2026_12").toArray().length) return;
+    this.sql.exec("UPDATE signups SET access_until = ? WHERE access_until < ?", FREE_UNTIL, FREE_UNTIL);
+    this.sql.exec("UPDATE daily_emails SET until = ? WHERE state = 'on'", FREE_UNTIL);
+    this.sql.exec("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)", "free_2026_12", String(Date.now()));
   }
 
   seedOwner() {
@@ -3090,10 +2996,10 @@ export class Store {
       const week = now - 7 * DAY_MS;
       return reply({
         daily: this.sql.exec("SELECT day, type, COUNT(*) AS n, COUNT(DISTINCT who) AS u FROM events WHERE day >= ? GROUP BY day, type", since).toArray(),
-        boardDaily: this.sql.exec("SELECT day, COUNT(DISTINCT who) AS u FROM events WHERE day >= ? AND type IN ('pass', 'view') AND detail = 'board' GROUP BY day", since).toArray(),
+        boardDaily: this.sql.exec("SELECT day, COUNT(*) AS u FROM events WHERE day >= ? AND type IN ('pass', 'view') AND detail = 'board' GROUP BY day", since).toArray(),
         week: this.sql.exec("SELECT type, COUNT(*) AS n, COUNT(DISTINCT who) AS u FROM events WHERE at > ? GROUP BY type", week).toArray(),
-        boardWeek: (this.sql.exec("SELECT COUNT(DISTINCT who) AS u FROM events WHERE at > ? AND type IN ('pass', 'view') AND detail = 'board'", week).toArray()[0] || {}).u || 0,
-        from: this.sql.exec("SELECT detail, COUNT(*) AS n FROM (SELECT detail FROM events WHERE at > ? AND type = 'visit' UNION ALL SELECT src AS detail FROM events WHERE at > ? AND type IN ('page', 'land')) GROUP BY detail ORDER BY n DESC LIMIT 15", week, week).toArray(),
+        boardWeek: (this.sql.exec("SELECT COUNT(*) AS u FROM events WHERE at > ? AND type IN ('pass', 'view') AND detail = 'board'", week).toArray()[0] || {}).u || 0,
+        from: this.sql.exec("SELECT detail, COUNT(*) AS n FROM (SELECT src AS detail FROM events WHERE at > ? AND type = 'arrive') GROUP BY detail ORDER BY n DESC LIMIT 15", week).toArray(),
         tagged: this.sql.exec("SELECT tag, COUNT(*) AS n, GROUP_CONCAT(DISTINCT page) AS pages FROM (SELECT detail AS tag, 'home page' AS page FROM events WHERE at > ? AND type = 'visit' AND detail LIKE 'via %' UNION ALL SELECT src AS tag, CASE WHEN type = 'page' THEN 'game pages' ELSE detail END AS page FROM events WHERE at > ? AND type IN ('page', 'land') AND src LIKE 'via %') GROUP BY tag ORDER BY n DESC", now - 30 * DAY_MS, now - 30 * DAY_MS).toArray(),
         games: this.sql.exec("SELECT detail, COUNT(*) AS n, COUNT(DISTINCT who) AS u FROM events WHERE at > ? AND (type IN ('lookup', 'page') OR (type IN ('view', 'pass') AND detail LIKE 'game %')) GROUP BY detail ORDER BY n DESC LIMIT 15", week).toArray(),
         recent: this.sql.exec("SELECT at, type, who, detail, src FROM events ORDER BY id DESC LIMIT 120").toArray(),

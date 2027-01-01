@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<title>Spawnbook</title>
-<meta name="description" content="A daily board of small Roblox games that are growing fast, scored on public data and priced against past hits.">
+<title>Spawnbook: what happens to fast-growing Roblox games</title>
+<meta name="description" content="A daily record of fast-growing young Roblox games and what happens to them next. Look up any game's players, growth and rough value, free.">
 <link rel="canonical" href="https://spawnbook.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Spawnbook">
 <meta property="og:url" content="https://spawnbook.com/">
-<meta property="og:title" content="Spawnbook: daily scouting on fast-growing Roblox games">
-<meta property="og:description" content="A daily board of small Roblox games that are growing fast, scored on public data and priced against past hits.">
+<meta property="og:title" content="Spawnbook: what happens to fast-growing Roblox games">
+<meta property="og:description" content="A daily record of fast-growing young Roblox games and what happens to them next. Look up any game's players, growth and rough value, free.">
 <meta property="og:image" content="https://spawnbook.com/og.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -20,19 +20,19 @@
 <meta name="twitter:card" content="summary_large_image">
 <script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
 
-<a class="skip" href="#main">Skip to the sign-up</a>
+<a class="skip" href="#main">Skip to the content</a>
 
 <div class="bar wrap">
   <nav class="topbar" aria-label="Main">
     <a class="wordmark" href="/">Spawnbook</a>
     <ul class="navlinks" id="navlinks">
-      <li><a href="trends">What's working</a></li>
+      <li><a href="market">Market</a></li>
       <li><a href="track">Track record</a></li>
       <li><a href="g">Look up a game</a></li>
-      <li><a href="subscribe">Pricing</a></li>
       <li class="nav-end" id="nav-signin"><a href="signin">Sign in</a></li>
     </ul>
     <a class="button nav-cta" id="nav-board" href="board">Today's board</a>
@@ -40,71 +40,94 @@
   </nav>
 </div>
 
-<header class="hero wrap" id="top">
-  <h1 class="hero-name">
-    <span class="mask"><span class="w" style="--i:0">Spawn</span></span>
-    <span class="slot" data-ui aria-hidden="true">
-      <svg viewBox="0 0 380 148" preserveAspectRatio="xMinYMid slice" focusable="false">
-        <rect x="0" y="0" width="380" height="148" fill="var(--slot-bg)"></rect>
-        <line x1="0" x2="380" y1="123" y2="123" stroke="var(--slot-ink)" stroke-opacity="0.2" stroke-width="1"></line>
-        <line x1="0" x2="380" y1="73.4" y2="73.4" stroke="var(--slot-ink)" stroke-opacity="0.2" stroke-width="1"></line>
-        <line x1="0" x2="380" y1="23.8" y2="23.8" stroke="var(--slot-ink)" stroke-opacity="0.2" stroke-width="1"></line>
-        <path class="curve" pathLength="1" d="M58.3 126.1 L88.0 73.4 L122.0 48.6 L132.6 31.3 L149.6 25.1 L160.3 22.1 L190.0 18.5 L204.9 15.7 L338.8 15.2" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"></path>
-        <circle cx="58.3" cy="126.1" r="8" fill="var(--accent)"></circle>
-      </svg>
-    </span>
-    <span class="mask"><span class="w" style="--i:1">Book</span></span>
-  </h1>
-
-  <div class="hero-foot">
-    <p class="lead" data-load style="--d:420ms">Grow a Garden had about 500 to 1,000 players when a studio bought into it. Spawnbook finds the next ones every day: small Roblox games growing fast, scored on public data and priced against past hits.</p>
-    <p class="small hero-data" data-load style="--d:520ms" id="hero-data">A new board every afternoon, Pacific time.</p>
-    <div class="hero-act" data-load style="--d:480ms">
-      <a class="button" href="board" id="hero-cta">Open today's board free</a>
-      <a class="plainlink" href="value">Making a game? Get it valued</a>
-    </div>
+<main id="main" tabindex="-1">
+<header class="h-hero wrap" id="top">
+  <div class="h-say">
+    <h1 class="h-title">Hot Roblox games empty out fast</h1>
+    <p class="lead">Since October we've followed <span data-fd="games">699</span> young games that were growing fast. Four weeks later, the typical one had <strong><span data-fd="k28">26</span>% of its players</strong> left.</p>
+    <form class="h-look" role="search" action="g/find" method="get">
+      <label for="h-q">Look up any Roblox game</label>
+      <div class="h-row">
+        <input id="h-q" name="q" type="search" autocomplete="off" placeholder="A game's name or Roblox link" maxlength="200" required>
+        <button class="button" type="submit">Look it up</button>
+      </div>
+      <p class="small muted">Free, no account. You get its players, its growth and what it might be worth.</p>
+    </form>
   </div>
+  <figure class="h-crowd" aria-labelledby="crowd-say">
+    <figcaption class="h-cap"><strong id="crowd-say" aria-live="polite">Start with 100 players</strong><span class="small" id="crowd-sub">The typical fast-growing young game</span></figcaption>
+    <div class="h-blocks" id="blocks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="h-weeks" role="group" aria-label="Time since we first logged the game">
+      <button type="button" data-k="0" aria-pressed="true">Day 1</button>
+      <button type="button" data-k="7" aria-pressed="false">1 week</button>
+      <button type="button" data-k="14" aria-pressed="false">2 weeks</button>
+      <button type="button" data-k="28" aria-pressed="false">4 weeks</button>
+      <button type="button" data-k="56" aria-pressed="false">8 weeks</button>
+    </div>
+  </figure>
 </header>
 
-<main id="main" tabindex="-1">
+<section class="sec wrap grid" aria-labelledby="pick-h">
+  <div class="c-l stack">
+    <h2 id="pick-h" class="head" data-reveal>We couldn't pick the winners</h2>
+    <p data-reveal>Every Monday we score the young games growing fastest and log our top picks. Then we compare them with the games we passed on.</p>
+    <p data-reveal>After four weeks there's no real difference. So our score tells you how a game is doing today. It can't tell you which one will last.</p>
+    <p data-reveal><a class="link" href="track">See every pick and how it did</a></p>
+  </div>
+  <div class="c-r h-vs" id="vs" data-reveal role="table" aria-label="Typical share of players left, our picks against the games we passed on"></div>
+</section>
 
-  <section id="signup" class="sec wrap grid signup" aria-labelledby="signup-h">
+<section class="h-grew" aria-labelledby="grew-h">
+  <div class="wrap grid">
     <div class="c-l stack">
-      <h2 id="signup-h" class="head" data-reveal>Today's board</h2>
-      <figure class="card teaser" data-ui data-reveal style="--i:1" aria-labelledby="t-cap">
-        <div class="c-top">
-          <div>
-            <span class="small muted" id="t-cap">Today's top pick</span>
-            <p class="c-name"><span class="redacted" role="img" aria-label="Game name hidden until you open the board"></span></p>
-          </div>
-          <span class="c-score" id="t-score">–</span>
-        </div>
-        <dl class="c-stats">
-          <div><dt>Days old</dt><dd id="t-age">–</dd></div>
-          <div><dt>Players</dt><dd id="t-players">–</dd></div>
-          <div><dt>Visits a day</dt><dd id="t-visits">–</dd></div>
-        </dl>
-        <p class="t-more" id="t-more">Open the board to see which game it is, plus the rest of today's board with prices and red flags.</p>
-      </figure>
-      <p data-reveal style="--i:2" id="teaser-cta-row"><a class="button" href="board" id="teaser-cta">Open today's board free</a></p>
-      <p class="small muted" data-reveal style="--i:2" id="teaser-free">Free for 24 hours. No sign-up, no card.</p>
-      <form class="mail-mini" data-daily-email action="/api/daily-email" method="post" novalidate id="mail-home">
-        <label for="dm-email-home">Not ready to look? Get the daily top 5 by email</label>
-        <div class="mail-row">
-          <input id="dm-email-home" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@studio.com" maxlength="200">
-          <button class="button quiet" type="submit">Email me</button>
-        </div>
-        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <input type="hidden" name="source" value="home page">
-        <p class="small muted" data-status role="status">Free for 7 days: one email each evening, Pacific time. Unsubscribe any time.</p>
-      </form>
+      <h2 id="grew-h" class="head" data-reveal>A few do grow</h2>
+      <p class="lead" data-reveal><span data-fd="grew28">55</span> of <span data-fd="n28">486</span> games had as many players or more after four weeks. These gained the most.</p>
     </div>
+    <ol class="c-r h-list" id="grew" data-reveal></ol>
+  </div>
+</section>
 
-    <div class="c-r" data-reveal style="--i:1">
+<section class="sec wrap grid" aria-labelledby="worth-h">
+  <div class="c-l stack">
+    <h2 id="worth-h" class="head" data-reveal>So what's one worth?</h2>
+  </div>
+  <div class="c-r stack" data-reveal>
+    <p class="h-big">About one more month of what it earns</p>
+    <p>We followed 112 games from our board for eight weeks. If money moves with players, the typical game went on to earn about as much as it made in one month when we found it. Half landed between 0.7 and 1.8 months.</p>
+    <p class="small muted">All 112 are from fall 2026, and this counts only what the game earns, not what a new owner could do with it. Real earnings decide a real price.</p>
+    <p class="form-row"><a class="button" href="value">Value your game</a> <a class="link" href="connect">Prove your numbers with a free link</a></p>
+  </div>
+</section>
+
+<section class="sec wrap grid h-today" aria-labelledby="today-h">
+  <div class="c-l stack">
+    <h2 id="today-h" class="head" data-reveal>Growing fastest today</h2>
+    <p data-reveal id="today-sub">A new board every afternoon, Pacific time.</p>
+    <p data-reveal><a class="button" href="board">See the whole board</a></p>
+    <form class="mail-mini" data-daily-email action="/api/daily-email" method="post" novalidate id="mail-home">
+      <label for="dm-email-home">Get the daily top 5 by email</label>
+      <div class="mail-row">
+        <input id="dm-email-home" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="200">
+        <button class="button quiet" type="submit">Email me</button>
+      </div>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="hidden" name="source" value="home page">
+      <p class="small muted" data-status role="status">Free. One email each evening. Unsubscribe any time.</p>
+    </form>
+  </div>
+  <ol class="c-r h-list" id="today" data-reveal></ol>
+</section>
+
+<section id="signup" class="sec wrap grid signup" aria-labelledby="signup-h">
+  <div class="c-l stack">
+    <h2 id="signup-h" class="head" data-reveal>Keep an eye on a game</h2>
+    <p data-reveal>Add games to a watchlist and see what changed each time you come back.</p>
+  </div>
+  <div class="c-r" data-reveal>
       <form class="form" id="signup-form" method="post" action="/api/signup" novalidate>
         <h3 class="form-h">Create an account</h3>
-        <p class="hint">The board is free for 24 hours without one. A free account keeps the full board open until March 14, 2027, and lets you keep a watchlist, tell us what you buy and get verified leads.</p>
-        <p class="note" id="f-refnote" hidden>You were invited by a Spawnbook member.</p>
+        <p class="hint">You don't need one to use the site. It gives you a watchlist, and the daily top 5 in your Discord.</p>
+        <p class="note" id="f-refnote" hidden>Someone with an account invited you.</p>
         <input type="hidden" name="ref" id="f-ref" value="">
         <div class="oauth" id="f-oauth" hidden>
           <a class="button quiet oauth-btn" id="f-google" href="/auth/google">Continue with Google</a>
@@ -116,11 +139,11 @@
             <input id="f-name" name="name" autocomplete="name" maxlength="120" aria-required="true">
           </div>
           <div class="field">
-            <label for="f-co">Studio or fund <span class="opt">(required)</span></label>
+            <label for="f-co">Studio, group or team <span class="opt">(required)</span></label>
             <input id="f-co" name="company" autocomplete="organization" maxlength="160" aria-required="true">
           </div>
           <div class="field">
-            <label for="f-email">Work email <span class="opt">(required)</span></label>
+            <label for="f-email">Email <span class="opt">(required)</span></label>
             <input id="f-email" name="email" type="email" autocomplete="email" maxlength="200" aria-required="true">
           </div>
           <div class="field">
@@ -134,9 +157,9 @@
           <div class="field full">
             <label for="f-role">What do you do?</label>
             <select id="f-role" name="role">
+              <option>I make Roblox games</option>
               <option>I buy games for a studio</option>
               <option>I invest in games or studios</option>
-              <option>I make Roblox games</option>
               <option>Something else</option>
             </select>
           </div>
@@ -146,14 +169,14 @@
           </div>
           <label class="consent full" for="f-agree">
             <input type="checkbox" id="f-agree" name="agree" value="yes" aria-required="true">
-            <span>I'm 18 or older. I agree that Spawnbook can store these details to give me access and contact me about subscribing, as described in the <a class="link" href="privacy.html">Privacy Policy</a>, and I accept the <a class="link" href="terms.html">Terms</a>.</span>
+            <span>I'm 18 or older. I agree that Spawnbook can store these details to run my account, as described in the <a class="link" href="privacy.html">Privacy Policy</a>, and I accept the <a class="link" href="terms.html">Terms</a>.</span>
           </label>
         </div>
         <div class="form-row">
           <button class="button" type="submit">Create account</button>
           <span class="err" id="f-err" role="alert"></span>
         </div>
-        <p class="note">Already have an account? <a class="link" href="signin">Sign in</a>. With an account the board is free until March 14, 2027, then $500 a month. <a class="link" href="subscribe">See pricing</a>.</p>
+        <p class="note">Already have an account? <a class="link" href="signin">Sign in</a>.</p>
       </form>
 
       <div class="signed-in" id="signed-in" hidden>
@@ -166,34 +189,18 @@
           <form method="post" action="/api/signout"><button class="linkbutton" type="submit">Sign out</button></form>
         </div>
       </div>
-    </div>
-  </section>
+  </div>
+</section>
 
-  <section id="what" class="sec wrap grid" aria-labelledby="what-h">
-    <h2 id="what-h" class="head c-l6" data-reveal>What you get</h2>
-    <ul class="what c-r">
-      <li data-reveal style="--i:1"><strong>Every young game, scored out of 100</strong><span>Games under four months old with 500 to 15,000 players, ranked on momentum, stickiness, updates, originality, earnings and how easy they'd be to buy.</span></li>
-      <li data-reveal style="--i:2"><strong>An estimated price for each</strong><span>Worked out from what the game earns and how fast games like it fade, checked against past deals like Grow a Garden and Blue Lock: Rivals.</span></li>
-      <li data-reveal style="--i:3"><strong>Red flags before you make an offer</strong><span>Borrowed names, unusual numbers and copycat games are marked, so you know what to ask the creator first.</span></li>
-      <li data-reveal style="--i:4"><strong>A public way to reach each owner</strong><span>Links to every game and the group or creator behind it, refreshed every day.</span></li>
-    </ul>
-  </section>
-
-  <section class="band inv" aria-labelledby="sell-h">
-    <div class="wrap band-cta">
-      <h2 id="sell-h" class="head" data-reveal>Making a Roblox game?</h2>
-      <div class="side" data-reveal style="--i:1">
-        <p>Look up your game, or any other, and get a page with its players, growth, rank in its genre and what it could sell for. Free, no account needed.</p>
-        <p class="form-row"><a class="button" href="g">Look up a game</a> <a class="link" href="value">Or value it from your earnings</a></p>
-      </div>
-    </div>
-  </section>
-
+<section class="wrap h-how" aria-labelledby="how-h">
+  <h2 id="how-h" class="form-h">How we count</h2>
+  <p class="small">Each week we log every public Roblox game we find that's under four months old, has 500 to 15,000 players and is rated 85% or better. Then we read its player count again at 1, 2, 4 and 8 weeks. Each game counts once, from the first time we logged it. "Typical" is the median: half did better, half did worse. <span id="how-n"></span> Games that were deleted or went private aren't counted. We started on October 23, 2026, so many of these games were logged around Halloween, when players are easy to gain and lose.</p>
+</section>
 </main>
 
 <footer class="foot wrap">
   <div class="foot-top">
-    <p>Spawnbook. A daily board and a weekly report on young Roblox games, for the studios and investors who buy them.</p>
+    <p>Spawnbook. A daily record of fast-growing young Roblox games and what happens to them. Free to use.</p>
     <p id="foot-data"></p>
     <a class="link" href="#top">Back to top</a>
   </div>
@@ -213,28 +220,25 @@
   </div>
 </footer>
 
-<dialog class="pass" id="pass" aria-labelledby="pass-h">
-  <div class="pass-in">
-    <h2 id="pass-h" class="pass-h">Today's board is on us</h2>
-    <p>Open Spawnbook free for the next 24 hours: every fast-growing young Roblox game we track, with its score, estimated price and red flags. No sign-up, no card.</p>
-    <div class="pass-act">
-      <a class="button" href="board?from=pass">Open today's board</a>
-      <button type="button" class="button quiet" data-close>Maybe later</button>
-    </div>
-    <p class="small muted">Your 24 hours start when you open the board.</p>
-  </div>
-</dialog>
-
 <script src="site.js"></script>
+<script src="findings.js"></script>
+<script src="track.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var commas = function (n) { return Math.round(n).toLocaleString("en-US"); };
-  var short = function (n) { return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : commas(n); };
+  var el = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  // "[WORLD 4!] Fart Together" -> "Fart Together": the tags in front are update notes, not the name.
+  function clean(name) {
+    var s = String(name || "");
+    try { s = s.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D|\u20E3/gu, ""); } catch (e) { /* old browser */ }
+    var t = s.replace(/\[[^\]]*\]/g, "").replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ").trim();
+    return t || s.trim() || String(name || "");
+  }
 
   // Errors sent back by the sign-up form.
   var ERRORS = {
-    missing: "Fill in your name, work email and studio or fund.",
+    missing: "Fill in your name, email and studio, group or team.",
     email: "That email doesn't look right. Check it and try again.",
     "password-short": "Choose a password with at least 8 characters.",
     "password-long": "Choose a password with 200 characters or fewer.",
@@ -270,25 +274,64 @@
   });
 
 
-  // The line under the hero: the free pass, if any, then how fresh the data is.
-  var heroDate = "", heroPass = "";
-  function heroLine(pass) {
-    if (pass != null) heroPass = pass;
-    $("hero-data").textContent = heroPass ? heroPass + (heroDate ? " Data as of " + heroDate + "." : "") : (heroDate ? "Data as of " + heroDate + ". " : "") + "A new board every afternoon, Pacific time.";
-  }
+  // ---------- what we found, from findings.js (rebuilt every day) ----------
+  var FD = window.FD || { at: {}, grew: [] }, left = { 0: 100 };
+  [7, 14, 28, 56].forEach(function (k) { if (FD.at[k]) left[k] = Math.round(FD.at[k].kept); });
+  var fills = { games: FD.games && commas(FD.games), k28: left[28], grew28: FD.at[28] && commas(FD.at[28].grew), n28: FD.at[28] && commas(FD.at[28].n) };
+  document.querySelectorAll("[data-fd]").forEach(function (n) { var v = fills[n.getAttribute("data-fd")]; if (v != null) n.textContent = v; });
+  if (FD.at[7] && FD.at[28]) $("how-n").textContent = "So far that's " + [[7, "1 week"], [14, "2 weeks"], [28, "4 weeks"], [56, "8 weeks"]].filter(function (x) { return FD.at[x[0]]; }).map(function (x) { return commas(FD.at[x[0]].n) + " games at " + x[1]; }).join(", ") + ".";
 
-  // The free-pass popup: a native dialog, closed with its buttons, Escape or a click outside it.
-  function openPass(id) {
-    var d = $(id);
-    if (!d) return;
-    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
-    d.addEventListener("click", function (e) { if (e.target === d) closePass(d); });
-    d.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", function () { closePass(d); }); });
+  // The crowd: 100 players, and who's left. They leave in a mixed-up order that's the same each time.
+  var people = Array.prototype.slice.call($("blocks").children), order = people.map(function (_, i) { return (i * 37 + 11) % 100; });
+  var WORDS = { 0: "Day 1", 7: "after 1 week", 14: "after 2 weeks", 28: "after 4 weeks", 56: "after 8 weeks" };
+  var btns = Array.prototype.slice.call(document.querySelectorAll(".h-weeks button"));
+  btns.forEach(function (b) { if (left[b.getAttribute("data-k")] == null) b.hidden = true; });
+  function crowd(k) {
+    order.forEach(function (o, i) { people[i].className = o >= left[k] ? "gone" : ""; people[i].style.transitionDelay = (o % 25) * 14 + "ms"; });
+    btns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-k") === String(k))); });
+    $("crowd-say").textContent = k ? left[k] + " of 100 players left" : "Start with 100 players";
+    $("crowd-sub").textContent = k ? "The typical game " + WORDS[k] : "The typical fast-growing young game";
   }
-  function closePass(d) { if (typeof d.close === "function") d.close(); else d.removeAttribute("open"); }
+  var timers = [];
+  btns.forEach(function (b) { b.addEventListener("click", function () { timers.forEach(clearTimeout); crowd(Number(b.getAttribute("data-k"))); }); });
+  // Plays through once to four weeks, then it's the visitor's to click.
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) crowd(28);
+  else [7, 14, 28].filter(function (k) { return left[k] != null; }).forEach(function (k, i) { timers.push(setTimeout(function () { crowd(k); }, 1100 + i * 1300)); });
 
-  // Already signed in? Point straight at the board, or at pricing once the free day is over.
-  // No account: offer the free pass, or say how long the visitor's pass has left.
+  // Our picks against the rest, from the track record.
+  var O = window.TR && window.TR.overall, vs = $("vs");
+  if (O) [["7", "1 week"], ["14", "2 weeks"], ["28", "4 weeks"], ["56", "8 weeks"]].forEach(function (x) {
+    var o = O[x[0]]; if (!o || !o.picks || !o.others) return;
+    var row = el("div", "vs-row"); row.setAttribute("role", "row");
+    var h = el("span", "vs-h", x[1]); h.setAttribute("role", "rowheader"); row.appendChild(h);
+    [["Our picks", o.picks, "a"], ["Passed on", o.others, "b"]].forEach(function (y) {
+      var v = Math.max(0, Math.round(100 + y[1].playersMedian)), c = el("span", "vs-c " + y[2]); c.setAttribute("role", "cell");
+      c.appendChild(el("span", "vs-l", y[0]));
+      var t = el("span", "vs-t"), bar = el("span", "vs-b"); bar.style.width = v + "%"; t.appendChild(bar); c.appendChild(t);
+      c.appendChild(el("span", "vs-v", v + "%"));
+      row.appendChild(c);
+    });
+    vs.appendChild(row);
+  });
+  if (vs.children.length) vs.parentNode.insertBefore(el("p", "c-r small muted vs-note", "Typical share of players left. A game that stays on the board is logged again each Monday, so these differ a little from the numbers above."), vs.nextSibling);
+  else vs.hidden = true;
+
+  function row(box, g, right, sub) {
+    var li = el("li"), a = el("a"); a.href = "g/" + g.pid;
+    var n = el("span", "hl-n", clean(g.name)); n.dir = "auto";
+    a.appendChild(n); a.appendChild(el("span", "hl-r", right)); a.appendChild(el("span", "hl-s", sub));
+    li.appendChild(a); box.appendChild(li);
+  }
+  (FD.grew || []).forEach(function (g) { var x = g.to / g.from; row($("grew"), g, (x >= 10 ? Math.round(x) : x.toFixed(1).replace(/\.0$/, "")) + "×", commas(g.from) + " players, then " + commas(g.to)); });
+  if (!(FD.grew || []).length) document.querySelector(".h-grew").hidden = true;
+
+  fetch("/api/teaser").then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.top || !d.top.length) return;
+    d.top.forEach(function (g) { row($("today"), g, String(g.score), commas(g.players) + " players, " + g.age + " days old"); });
+    $("today-sub").textContent = (d.checked ? "We checked " + commas(d.checked) + " games on " + d.date + ". " : "") + "These scored highest out of 100. Most will shrink.";
+  }).catch(function () {});
+
+  // Signed in? Show the account instead of the form.
   fetch("/api/me", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
     if (!m) return;
     if (m.access === "none") {
@@ -297,56 +340,15 @@
         $("f-google").href = "/auth/google" + (rc ? "?ref=" + encodeURIComponent(rc) : "");
         $("f-oauth").hidden = false;
       }
-      var t = m.trial;
-      if (!t) { setTimeout(function () { openPass("pass"); }, 700); return; }
-      if (t.active) {
-        var until = new Date(t.until).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
-        $("hero-cta").textContent = "Open today's board";
-        $("teaser-cta").textContent = "Open today's board";
-        heroLine("Your free pass runs until " + until + ".");
-      } else {
-        $("hero-cta").textContent = "See pricing"; $("hero-cta").href = "subscribe";
-        $("teaser-cta").textContent = "See pricing"; $("teaser-cta").href = "subscribe";
-        heroLine("Your free 24 hours are up. Subscribe to keep seeing the board every day.");
-      }
       return;
     }
     $("signup-form").hidden = true;
     $("signed-in").hidden = false;
-    // Signed in: the menu's Sign in becomes Account.
     var ns = document.querySelector("#nav-signin a"); if (ns) { ns.textContent = "Account"; ns.href = "account"; }
-    // Account holders don't need the free-pass offer: the signed-in card next to it has their button.
-    $("teaser-cta-row").hidden = true;
-    $("teaser-free").hidden = true;
     $("mail-home").hidden = true;
     $("signed-in-who").textContent = "Signed in as " + m.email + ".";
+    $("signed-in-link").textContent = "Open your watchlist"; $("signed-in-link").href = "watchlist";
     if (!m.hasPassword && !m.hasGoogle) $("signed-in-pw").hidden = false;
-    if (m.access === "active") {
-      var when = new Date(m.until).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
-      $("signed-in-text").textContent = "You're signed in. Your access runs until " + when + ".";
-      $("hero-cta").textContent = "Open today's board";
-      $("hero-cta").href = "board";
-    } else {
-      $("hero-cta").textContent = "See pricing";
-      $("hero-cta").href = "subscribe";
-      $("signed-in-text").textContent = "Your free day is over. Subscribe to keep seeing the board every day.";
-      $("signed-in-link").textContent = "See pricing";
-      $("signed-in-link").href = "subscribe";
-    }
-  }).catch(function () {});
-
-  // A peek at today's top pick, without its name.
-  fetch("/api/teaser").then(function (r) { return r.ok ? r.json() : null; }).then(function (t) {
-    if (!t || !t.top) return;
-    $("t-score").textContent = t.top.score;
-    $("t-age").textContent = t.top.age;
-    $("t-players").textContent = commas(t.top.players);
-    $("t-visits").textContent = short(t.top.visitsPerDay);
-    $("t-more").textContent = "Open the board to see which game it is, plus the other " + (t.count - 1) + " games on today's board with prices and red flags.";
-    if (t.date) {
-      heroDate = t.date; heroLine();
-      $("foot-data").textContent = "Data as of " + t.date + ".";
-    }
   }).catch(function () {});
 })();
 </script>

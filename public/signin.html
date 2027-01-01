@@ -19,10 +19,9 @@
   <nav class="topbar" aria-label="Main">
     <a class="wordmark" href="/">Spawnbook</a>
     <ul class="navlinks" id="navlinks">
-      <li><a href="trends">What's working</a></li>
+      <li><a href="market">Market</a></li>
       <li><a href="track">Track record</a></li>
       <li><a href="g">Look up a game</a></li>
-      <li><a href="subscribe">Pricing</a></li>
       <li class="nav-end" id="nav-signin"><a href="signin" aria-current="page">Sign in</a></li>
     </ul>
     <a class="button nav-cta" id="nav-board" href="board">Today's board</a>
@@ -68,7 +67,7 @@
           </div>
           <label class="consent" for="g-agree">
             <input type="checkbox" id="g-agree" name="agree" value="yes" aria-required="true">
-            <span>I'm 18 or older. I agree that Spawnbook can store these details to give me access and contact me about subscribing, as described in the <a class="link" href="privacy.html">Privacy Policy</a>, and I accept the <a class="link" href="terms.html">Terms</a>.</span>
+            <span>I'm 18 or older. I agree that Spawnbook can store these details to run my account, as described in the <a class="link" href="privacy.html">Privacy Policy</a>, and I accept the <a class="link" href="terms.html">Terms</a>.</span>
           </label>
         </div>
         <div class="form-row">
@@ -96,7 +95,7 @@
           <button class="button" type="submit">Sign in</button>
           <span class="err" id="s-err" role="alert"></span>
         </div>
-        <p class="note">New here? <a class="link" href="board">Open today's board free for 24 hours</a>. No sign-up needed.</p>
+        <p class="note">New here? <a class="link" href="/#signup">Make a free account</a>. You only need one for a watchlist.</p>
         <p class="note">Forgot your password? Email <a class="link" href="mailto:gautamuprasanna@gmail.com?subject=Spawnbook%20password">gautamuprasanna@gmail.com</a> from the address you signed up with, and we'll send you a link to choose a new one.</p>
       </form>
 
@@ -111,7 +110,7 @@
 
 <footer class="foot wrap">
   <div class="foot-top">
-    <p>Spawnbook. A daily board and a weekly report on young Roblox games, for the studios and investors who buy them.</p>
+    <p>Spawnbook. A daily record of fast-growing young Roblox games and what happens to them. Free to use.</p>
     <p><a class="link" href="value">Making a game? Get it valued</a></p>
     <a class="link" href="#">Back to top</a>
   </div>
@@ -219,11 +218,6 @@
     $("signin-form").hidden = true;
     $("s-in").hidden = false;
     $("s-in-text").textContent = "You're signed in as " + m.email + ".";
-    if (m.access !== "active") {
-      $("s-in-text").textContent += " Your access has ended.";
-      $("s-in-link").textContent = "See pricing";
-      $("s-in-link").href = "subscribe";
-    }
   }).catch(function () {});
 })();
 </script>

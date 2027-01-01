@@ -20,7 +20,6 @@
       <li><a href="board">Board</a></li>
       <li><a href="lookup">Look up</a></li>
       <li><a href="watchlist" aria-current="page">Watchlist</a></li>
-      <li><a href="leads">Leads</a></li>
       <li><a href="market">Market</a></li>
       <li><a href="report">Weekly report</a></li>
       <li class="nav-end"><a href="account">Account</a></li>
@@ -79,7 +78,7 @@
 
 <footer class="foot wrap">
   <div class="foot-top">
-    <p>Spawnbook. A daily board and a weekly report on young Roblox games, for the studios and investors who buy them.</p>
+    <p>Spawnbook. A daily record of fast-growing young Roblox games and what happens to them. Free to use.</p>
     <p><a class="link" href="leads">Your verified leads</a></p>
     <a class="link" href="#">Back to top</a>
   </div>
@@ -159,7 +158,7 @@
 
   fetch("/api/me", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
     if (!m || m.access !== "none") return;
-    // On the free pass without an account: the watchlist needs one.
+    // The one page that needs an account.
     $("w-asof").textContent = "";
     var p = $("w-empty").querySelector(".lead");
     p.textContent = "A watchlist needs a free account.";

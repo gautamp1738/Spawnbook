@@ -22,10 +22,9 @@
   <nav class="topbar" aria-label="Main">
     <a class="wordmark" href="/">Spawnbook</a>
     <ul class="navlinks" id="navlinks">
-      <li><a href="trends">What's working</a></li>
+      <li><a href="market">Market</a></li>
       <li><a href="track" aria-current="page">Track record</a></li>
       <li><a href="g">Look up a game</a></li>
-      <li><a href="subscribe">Pricing</a></li>
       <li class="nav-end" id="nav-signin"><a href="signin">Sign in</a></li>
     </ul>
     <a class="button nav-cta" id="nav-board" href="board">Today's board</a>
@@ -59,7 +58,7 @@
 
 <footer class="foot wrap">
   <div class="foot-top">
-    <p>Spawnbook. A daily board and a weekly report on young Roblox games, for the studios and investors who buy them.</p>
+    <p>Spawnbook. A daily record of fast-growing young Roblox games and what happens to them. Free to use.</p>
     <p><a class="link" href="trends">What's working on Roblox</a></p>
     <a class="link" href="#">Back to top</a>
   </div>
@@ -139,7 +138,7 @@
     var h = el("h3", "batch-h", "Picked " + b.label);
     sec.appendChild(h);
     if (!b.shown) {
-      sec.appendChild(el("p", null, b.n + " games. While a week's picks are on the board, they're for subscribers. Names and results appear here on " + b.showOn + "."));
+      sec.appendChild(el("p", null, b.n + " games. These are this week's picks. Names and results appear here on " + b.showOn + "."));
       $("batches").appendChild(sec);
       return;
     }

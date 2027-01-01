@@ -1,7 +1,7 @@
 // Public game pages: spawnbook.com/g/<place ID>/<name>. Anyone can open one, share it or find it on
 // Google, no account needed. Each shows a game's players, growth, rank in its genre and estimated
 // value, plus the good signs from the lookup; what to check first, money, owner and buyer signals stay
-// in the full read on /lookup (free for a day, then free accounts get a few a day).
+// in the full read on /lookup (also free).
 //
 // The place ID is the number in a game's Roblox link, so swapping roblox.com/games for spawnbook.com/g
 // in any game's link opens its page here.
@@ -109,6 +109,7 @@ ${o.body}
 </footer>
 
 <script src="/site.js"></script>
+<script src="/nav.js" defer></script>
 ${o.script ? `<script>${o.script}</script>` : ""}
 </body>
 </html>`;
@@ -278,8 +279,8 @@ export function renderGame(d, image) {
     <section class="gp-more" aria-labelledby="gp-more-h">
       <h2 id="gp-more-h" class="lk-col-h">The full read</h2>
       <p>What to check before you buy or sell, its passes and products with their prices, who owns it, how many servers are running, its age rating and buyer signals, with our call on it.</p>
-      <p><a class="button" href="/lookup?u=${g.uid}">See the full read free</a></p>
-      <p class="small muted">Free for 24 hours, then 5 lookups a day with a free account.</p>
+      <p><a class="button" href="/lookup?u=${g.uid}">See the full read</a></p>
+      <p class="small muted">Free, no account needed.</p>
       <p class="small">Your game? <a class="link" href="/value">Value it with your real earnings</a> or <a class="link" href="/sell">tell us you're open to selling</a>.</p>
     </section>
 
@@ -365,7 +366,7 @@ export async function publicGame(request, env, url, onView) {
 }
 
 // ---------- /sitemap.xml ----------
-const PUBLIC_PAGES = ["/", "/g", "/value", "/trends", "/track", "/subscribe", "/sell", "/connect"];
+const PUBLIC_PAGES = ["/", "/g", "/value", "/trends", "/track", "/board", "/market", "/report", "/sell", "/connect"];
 export async function sitemap(env, url) {
   const data = await ourData(env, url.origin);
   const hx = data.hx;

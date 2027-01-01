@@ -11,32 +11,26 @@
   // ---------- everything on the site, grouped ----------
   var MAIL = "gautamuprasanna@gmail.com";
   var GROUPS = [
-    ["Find games", [
-      ["board", "Today's board", "Every young Roblox game growing fast, scored out of 100 and priced."],
-      ["board#find", "Game finder", "Answer three questions. Get matches and a first message to each owner."],
-      ["lookup", "Look up a game", "Paste any Roblox game for its numbers and an estimated price."],
-      ["g", "Public game pages", "A free page for every game in our daily record."]
+    ["Look up games", [
+      ["g", "Look up a game", "Type any Roblox game. Get its players, growth and rough value."],
+      ["lookup", "The full read", "What looks good about a game and what to check first."],
+      ["board", "Today's board", "The young games growing fastest today, scored out of 100."]
     ]],
-    ["Follow the market", [
-      ["watchlist", "Watchlist", "Games you're following, with what changed since you last looked."],
+    ["See what happens next", [
+      ["track", "Track record", "How every Monday's picks did, good or bad."],
       ["market", "Market", "Which genres are growing and what launched recently."],
-      ["report", "Weekly report", "Every Monday: the week's top games and how last week's picks did."],
-      ["trends", "What's working", "What this year's Roblox hits have in common."],
-      ["track", "Track record", "How every Monday's picks did, good or bad."]
-    ]],
-    ["Make a deal", [
-      ["leads", "Verified leads", "Owners who said they'd sell, with numbers we've checked."],
-      ["leads#box-h", "What you buy", "Your buy box. It picks your leads and the games we email you."],
-      ["value#sale", "How a sale works", "Contracts, escrow and Roblox's ownership transfer, in order."]
+      ["report", "Weekly report", "Every Monday: the week's top games and how last week's did."],
+      ["trends", "What worked in October", "What the hits of October 2026 had in common."],
+      ["watchlist", "Watchlist", "Games you're following, with what changed since you last looked."]
     ]],
     ["For game owners", [
       ["value", "Value your game", "A price range from what your game earned last month."],
       ["connect", "Prove your numbers", "A free link with your real players and Robux, read from Roblox."],
+      ["value#sale", "How a sale works", "Contracts, escrow and Roblox's ownership transfer, in order."],
       ["sell", "Sell your game", "Tell us about it and show it's yours. Free, and no cut of the sale."]
     ]],
     ["Your account", [
-      ["account", "Account", "Password, the daily top 5 by email or Discord, and referrals."],
-      ["subscribe", "Pricing", "What a subscription costs and how to pay."],
+      ["account", "Account", "Password, and the daily top 5 by email or Discord."],
       ["signin", "Sign in", "On a new device, or after signing out."]
     ]]
   ];
@@ -96,6 +90,23 @@
       if (e.target.closest && e.target.closest("#allnav a")) { setOpen(false); return; }
       if (!bar.contains(e.target)) setOpen(false);
     });
+  }
+
+  // ---------- a real person is here ----------
+  // Tells the site's own visit count that somebody is using this page, once they move the mouse, tap,
+  // type or scroll. Scripts that only load pages never do. It sends the page's address, the site that
+  // linked here (only its name) and whether this is the first page of the visit. Nothing is stored.
+  if (window.fetch && !navigator.webdriver) {
+    var KINDS = ["pointermove", "pointerdown", "touchstart", "keydown", "wheel"], t0 = Date.now(), sent = false;
+    var onUse = function (e) {
+      if (sent || !e.isTrusted || Date.now() - t0 < 800) return;
+      sent = true;
+      KINDS.forEach(function (k) { window.removeEventListener(k, onUse, true); });
+      var from = ""; try { from = document.referrer ? new URL(document.referrer).hostname : ""; } catch (err) { /* no usable referrer */ }
+      fetch("/api/seen", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: location.pathname, first: from !== location.hostname, ref: from === location.hostname ? "" : from, via: new URLSearchParams(location.search).get("via") || "" }) }).catch(function () {});
+    };
+    KINDS.forEach(function (k) { window.addEventListener(k, onUse, { capture: true, passive: true }); });
   }
 
   // ---------- the top menu's height, so the "On this page" bar can sit under it ----------
