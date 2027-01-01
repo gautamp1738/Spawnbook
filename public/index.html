@@ -69,12 +69,12 @@
 
 <section class="sec wrap grid" aria-labelledby="pick-h">
   <div class="c-l stack">
-    <h2 id="pick-h" class="head" data-reveal>We couldn't pick the winners</h2>
-    <p data-reveal>Every Monday we score the young games growing fastest and log our top picks. Then we compare them with the games we passed on.</p>
-    <p data-reveal>After four weeks there's no real difference. So our score tells you how a game is doing today. It can't tell you which one will last.</p>
+    <h2 id="pick-h" class="head" data-reveal>Our picks against the market</h2>
+    <p class="lead" data-reveal id="vs-lead">Every Monday we score the young games growing fastest and log our top picks.</p>
+    <p data-reveal>The market is every other young game that passed the same filters that day but didn't make our board.</p>
     <p data-reveal><a class="link" href="track">See every pick and how it did</a></p>
   </div>
-  <div class="c-r h-vs" id="vs" data-reveal role="table" aria-label="Typical share of players left, our picks against the games we passed on"></div>
+  <div class="c-r h-vs" id="vs" data-reveal role="table" aria-label="Typical share of players left, our picks against the market"></div>
 </section>
 
 <section class="h-grew" aria-labelledby="grew-h">
@@ -222,7 +222,6 @@
 
 <script src="site.js"></script>
 <script src="findings.js"></script>
-<script src="track.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -298,22 +297,26 @@
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) crowd(28);
   else [7, 14, 28].filter(function (k) { return left[k] != null; }).forEach(function (k, i) { timers.push(setTimeout(function () { crowd(k); }, 1100 + i * 1300)); });
 
-  // Our picks against the rest, from the track record.
-  var O = window.TR && window.TR.overall, vs = $("vs");
-  if (O) [["7", "1 week"], ["14", "2 weeks"], ["28", "4 weeks"], ["56", "8 weeks"]].forEach(function (x) {
-    var o = O[x[0]]; if (!o || !o.picks || !o.others) return;
+  // Our picks against the market. The heading follows the numbers, so it can't claim a lead that's gone.
+  var V = FD.vs || {}, vs = $("vs"), four = V[28];
+  if (four && four.picks - four.others >= 3) {
+    $("pick-h").textContent = "Our picks held on longer";
+    $("vs-lead").textContent = "After four weeks, the typical game we picked had " + four.picks + "% of its players left. The market had " + four.others + "%." + (V[56] && V[56].picks - V[56].others < 3 ? " By eight weeks the lead was gone." : "");
+  } else if (four) $("vs-lead").textContent = "After four weeks, the typical game we picked had " + four.picks + "% of its players left. The market had " + four.others + "%.";
+  [[7, "1 week"], [14, "2 weeks"], [28, "4 weeks"], [56, "8 weeks"]].forEach(function (x) {
+    var o = V[x[0]]; if (!o) return;
     var row = el("div", "vs-row"); row.setAttribute("role", "row");
     var h = el("span", "vs-h", x[1]); h.setAttribute("role", "rowheader"); row.appendChild(h);
-    [["Our picks", o.picks, "a"], ["Passed on", o.others, "b"]].forEach(function (y) {
-      var v = Math.max(0, Math.round(100 + y[1].playersMedian)), c = el("span", "vs-c " + y[2]); c.setAttribute("role", "cell");
+    [["Our picks", o.picks, "a"], ["Market", o.others, "b"]].forEach(function (y) {
+      var c = el("span", "vs-c " + y[2]); c.setAttribute("role", "cell");
       c.appendChild(el("span", "vs-l", y[0]));
-      var t = el("span", "vs-t"), bar = el("span", "vs-b"); bar.style.width = v + "%"; t.appendChild(bar); c.appendChild(t);
-      c.appendChild(el("span", "vs-v", v + "%"));
+      var t = el("span", "vs-t"), bar = el("span", "vs-b"); bar.style.width = Math.min(100, y[1]) + "%"; t.appendChild(bar); c.appendChild(t);
+      c.appendChild(el("span", "vs-v", y[1] + "%"));
       row.appendChild(c);
     });
     vs.appendChild(row);
   });
-  if (vs.children.length) vs.parentNode.insertBefore(el("p", "c-r small muted vs-note", "Typical share of players left. A game that stays on the board is logged again each Monday, so these differ a little from the numbers above."), vs.nextSibling);
+  if (four) vs.parentNode.insertBefore(el("p", "c-r small muted vs-note", "Typical share of players left. At four weeks that's " + commas(four.nPicks) + " picks and " + commas(four.nOthers) + " others, each counted once. The track record counts a game again every Monday it stays on the board, and there the two come out about even at four weeks."), vs.nextSibling);
   else vs.hidden = true;
 
   function row(box, g, right, sub) {

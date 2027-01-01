@@ -44,6 +44,20 @@ for (const k of CHECKS) {
     half: Math.round((v.filter((x) => x < 50).length / v.length) * 100), grew: v.filter((x) => x >= 100).length, doubled: v.filter((x) => x >= 200).length };
 }
 
+// Our picks against the market: games on our board the first Monday they were logged, and games that
+// passed the same filters that day but scored too low. The first batch logged no others, so it's out.
+const vs = {};
+for (const k of CHECKS) {
+  const side = { picks: [], others: [] };
+  for (const x of ratios[k] || []) {
+    const b = first.get(x.u);
+    if (!(b.pool || []).length) continue;
+    side[b.picks.some((p) => String(p.uid) === x.u) ? "picks" : "others"].push(x.kept);
+  }
+  if (side.picks.length < 30 || side.others.length < 30) continue;
+  vs[k] = { picks: Math.round(quantile(side.picks, 0.5)), others: Math.round(quantile(side.others, 0.5)), nPicks: side.picks.length, nOthers: side.others.length };
+}
+
 // The ones that beat the odds: most players gained over four weeks, among games still over 500.
 const info = (u) => { const g = index[u] || (index.games && index.games[u]); return g ? { name: g.n, pid: g.p } : null; };
 const grew = (ratios[28] || []).filter((x) => x.kept >= 100 && x.to >= 500).sort((a, b) => b.kept - a.kept)
@@ -51,6 +65,6 @@ const grew = (ratios[28] || []).filter((x) => x.kept >= 100 && x.to >= 500).sort
   .map(({ x, g }) => ({ name: g.name, pid: g.pid, from: x.from, to: x.to }));
 
 const last = track.batches[track.batches.length - 1];
-const out = { since: track.batches[0].d, updated: read("pipeline/last-run.json").at.slice(0, 10), lastBatch: last.d, games: first.size, at, grew };
+const out = { since: track.batches[0].d, updated: read("pipeline/last-run.json").at.slice(0, 10), lastBatch: last.d, games: first.size, at, vs, grew };
 fs.writeFileSync(new URL("public/findings.js", root), "/* What happened to every young game we've followed. Built by pipeline/findings.mjs. */\nwindow.FD = " + JSON.stringify(out) + ";\n");
 console.log(JSON.stringify(out, null, 1));
