@@ -1705,6 +1705,19 @@ async function adminActivity(request, env, url, path) {
     tile("Discord connected", (wk.discord || {}).n || 0),
   ].join("")}</dl>`;
 
+  // Everything on record (events are kept 120 days; accounts are kept for good).
+  const at = {};
+  for (const r of a.all) at[r.type] = r;
+  const allTiles = `<dl class="tiles">${[
+    tile("Accounts", a.accounts, "All of them, not counting yours"),
+    tile("Real visits", (at.arrive || {}).n || 0, "Counted since December 31, 2026"),
+    tile("Email sign-ups", (at.email || {}).n || 0),
+    tile("Lookups", (at.lookup || {}).n || 0, "May include scripts"),
+    tile("Board loads", a.boardAll, "Includes scripts"),
+    tile("Home page loads", (at.visit || {}).n || 0, "Includes scripts"),
+    tile("Game page loads", (at.page || {}).n || 0, "Includes scripts"),
+  ].join("")}</dl><p class="small">${a.firstAt ? "Since " + esc(when(a.firstAt)) + ", except where a date is given. " : ""}Leaves out what you did signed in to ${esc(OWNER_EMAIL)}. Visits you made signed out still count.</p>`;
+
   // Day by day.
   const byDay = {};
   for (const r of a.daily) (byDay[r.day] = byDay[r.day] || {})[r.type] = r;
@@ -1781,6 +1794,7 @@ async function adminActivity(request, env, url, path) {
 
   return page("Activity", `${adminNav("activity")}<h1 class="head">Activity</h1>
 <p>What people do on Spawnbook, so you can tell whether outreach and posts bring anyone in. <strong>Real visits</strong> count only when someone moves the mouse, taps, types or scrolls. Everything called "loads" counts every request that looks like a browser, and most of those are scripts. Accounts show their email. Records are kept 120 days.</p>
+<h2>All time</h2>${allTiles}
 <h2>Last 7 days</h2>${tiles}
 <h2>Day by day</h2>${dayTable}
 <div class="two"><section><h2>Where visitors came from</h2><p class="small muted">Last 7 days, real visits only. Counting started December 31, 2026.</p>${fromList}</section><section><h2>Games people looked at</h2>${gameList}</section></div>
@@ -2997,6 +3011,11 @@ export class Store {
       return reply({
         daily: this.sql.exec("SELECT day, type, COUNT(*) AS n, COUNT(DISTINCT who) AS u FROM events WHERE day >= ? GROUP BY day, type", since).toArray(),
         boardDaily: this.sql.exec("SELECT day, COUNT(*) AS u FROM events WHERE day >= ? AND type IN ('pass', 'view') AND detail = 'board' GROUP BY day", since).toArray(),
+        // Everything on record, leaving out Gautam's own account.
+        all: this.sql.exec("SELECT type, COUNT(*) AS n FROM events WHERE who <> ? GROUP BY type", OWNER_EMAIL).toArray(),
+        boardAll: (this.sql.exec("SELECT COUNT(*) AS n FROM events WHERE who <> ? AND type IN ('pass', 'view') AND detail = 'board'", OWNER_EMAIL).toArray()[0] || {}).n || 0,
+        firstAt: (this.sql.exec("SELECT MIN(at) AS at FROM events").toArray()[0] || {}).at || null,
+        accounts: (this.sql.exec("SELECT COUNT(*) AS n FROM signups WHERE email <> ?", OWNER_EMAIL).toArray()[0] || {}).n || 0,
         week: this.sql.exec("SELECT type, COUNT(*) AS n, COUNT(DISTINCT who) AS u FROM events WHERE at > ? GROUP BY type", week).toArray(),
         boardWeek: (this.sql.exec("SELECT COUNT(*) AS u FROM events WHERE at > ? AND type IN ('pass', 'view') AND detail = 'board'", week).toArray()[0] || {}).u || 0,
         from: this.sql.exec("SELECT detail, COUNT(*) AS n FROM (SELECT src AS detail FROM events WHERE at > ? AND type = 'arrive') GROUP BY detail ORDER BY n DESC LIMIT 15", week).toArray(),
