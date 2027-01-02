@@ -186,7 +186,7 @@
         var w1 = avg(dau.slice(-7)), w0 = dau.length >= 14 ? avg(dau.slice(-14, -7)) : null;
         var v = SBV.value({ seller: usd, age: age, decay: decay, week: w0 ? w1 / w0 - 1 : null }, null);
         $("vr-amt").textContent = "About " + SBV.money(v.mid) + " (likely " + SBV.rangeText(v) + ")";
-        $("vr-why").textContent = "About " + SBV.money(usd) + " a month from the Robux above, times " + (Math.round(v.months.mid * 10) / 10) + " months of revenue. " + SBV.monthsWhy(v);
+        $("vr-why").textContent = "About " + SBV.money(usd) + " a month from the Robux above, times " + (Math.round(v.months.mid * 10) / 10) + (Math.round(v.months.mid * 10) === 10 ? " month" : " months") + " of revenue. " + SBV.monthsWhy(v);
         $("vr-price").hidden = false;
       }
 

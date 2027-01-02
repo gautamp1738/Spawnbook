@@ -181,7 +181,8 @@
   }
 
   // ---------- words, so every page explains a price the same way ----------
-  function trim(v) { var s = v >= 100 ? v.toFixed(0) : v.toFixed(1); return s.indexOf(".") >= 0 ? s.replace(/0+$/, "").replace(/\.$/, "") : s; }
+  // Rounded first, since (0.85).toFixed(1) is "0.8" but every page rounds it to 0.9.
+  function trim(v) { var s = v >= 100 ? v.toFixed(0) : (Math.round(v * 10) / 10).toFixed(1); return s.indexOf(".") >= 0 ? s.replace(/0+$/, "").replace(/\.$/, "") : s; }
   function money(x) {
     if (!isFinite(x) || x <= 0) return "$0";
     if (x >= 999.5e6) return "$" + trim(x / 1e9) + "B";

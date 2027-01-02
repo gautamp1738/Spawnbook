@@ -1450,7 +1450,7 @@
     // r[13] is the universe ID (data from Nov 1, 2026 on); before that, today's rank from the chart list.
     var v = SBV.value({ rank: EARN && r[13] ? SBV.rankOf(EARN, r[13]) : em ? Number(em[1]) : 0, players: o.playing, shape: o.shape, age: o.age, decay: extra.decay ? extra.decay / 100 : null }, EARN);
     o.v = v; o.rev = v.rev.mid; o.fair = v.mid; o.fairLo = v.lo; o.fairHi = v.hi; o.lasts = v.year;
-    o.multTxt = "About " + money(v.mid) + ". " + (Math.round(v.months.mid * 10) / 10) + (v.months.basis === "measured" ? " months, measured fade" : " months");
+    o.multTxt = "About " + money(v.mid) + ". " + (Math.round(v.months.mid * 10) / 10) + (Math.round(v.months.mid * 10) === 10 ? " month" : " months") + (v.months.basis === "measured" ? ", measured fade" : "");
     return o;
   });
   G.slice().sort(function (a, b) { return b.playing - a.playing; }).forEach(function (g, i) { g.r = i + 1; });
