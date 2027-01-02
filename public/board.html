@@ -91,7 +91,7 @@
     <div class="grid sec-head">
       <div class="c-l stack">
         <h2 id="board-h" class="head" data-reveal>The full board</h2>
-        <p class="small muted" data-reveal style="--i:1">"Likelier to last" means a score of 75 or more. Open "Why this score" on any game to see its three parts: age, how close it is to its peak, and genre. "Growing fast" means players are up 25% or more in a week. It doesn't add to the score, because fast growth hasn't lasted. Players and rating are measured. Minutes per visit and prices are estimates. <a class="link" href="track">See how past picks held up</a>.</p>
+        <p class="small muted" data-reveal style="--i:1">"Better odds" means a score of 70 or more. In our past data, about half of those games kept at least half their players for four weeks, against about 1 in 3 with average odds and 1 in 6 with low odds. Open "Why this score" on any game to see its three parts: age, how close it is to its peak, and genre. "Growing fast" means players are up 25% or more in a week. It doesn't add to the score, because fast growth hasn't lasted. Players and rating are measured. Minutes per visit and prices are estimates. <a class="link" href="track">See how past picks held up</a>.</p>
       </div>
       <p class="c-r lead" id="lede-sub" data-reveal style="--i:1">Every game that made today's cut, scored out of 100.</p>
     </div>
@@ -285,7 +285,7 @@
   <section id="pricing" class="sec wrap grid" aria-labelledby="pricing-h">
     <div class="ledger-head c-l6 stick">
       <h2 id="pricing-h" class="head" data-reveal><span class="soft l1">How fast it fades</span> sets the price</h2>
-      <p data-reveal style="--i:1">If a game loses a share of its players every month, its future revenue adds up to about one month's revenue divided by that share. Analyst David Taylor says short-lived games sell for one to two months of revenue and durable ones for about 12. Under six months old we never go past 2, because most young games that hold for four weeks still fall in the next four. Older games are capped at 18. These past games line up with the few deal prices that have been reported.</p>
+      <p data-reveal style="--i:1">If a game loses a share of its players every month, its future revenue adds up to about one month's revenue divided by that share. Analyst David Taylor says short-lived games sell for one to two months of revenue and durable ones for about 12. We only do this for games over six months old, up to 18 months. For young games, last month's decline didn't tell us anything about the next one, so we price them by age. These past games line up with the few deal prices that have been reported.</p>
       <p class="small muted" data-reveal style="--i:2">The decline rates are our estimates from reported player counts, and the fast-fade rows start from event peaks, so they overstate the drop. A game under six weeks old, or still rising, has no fade to measure yet. We price games under 60 days old around 0.8 months (0.5 to 1.2), games from 60 days to four months around 1.1 (0.6 to 1.6), and games from four to six months around 1 (0.7 to 1.8). The first two are what 228 games went on to earn in total, if revenue moved with their players over the eight weeks we followed them. All of them are from fall 2026, so the ranges may move as we follow more. Games still earning after six months get 4 to 9, and after a year 8 to 18. Upside is better bought with a stake or revenue share than with a bigger upfront price.</p>
     </div>
     <div class="c-r" data-reveal style="--i:1">
@@ -357,6 +357,7 @@
         <p data-reveal>We chose these three in January 2027 by testing every public signal we collect against nine Mondays of games. Visit growth, minutes per visit, rating, favorites, votes, updates and earnings rank didn't reliably show which games would last, so we still show them but don't score them. That was a test on past data. The <a class="link" href="track">track record</a> is the real one.</p>
         <p class="formula" data-reveal>Revenue a month = players typical of its Top Earning rank × 720 hours × $0.02 a player-hour</p>
         <p data-reveal>Roblox's Top Earning chart ranks about 460 games by what they earn. It's the one public ranking Roblox gives of earnings. Every day we read the whole chart and every game's players, and work out how many players the typical game at each rank has. A game earns about what the games ranked near it earn. Young games use the middle of their last three daily ranks, so one odd day doesn't swing the price.</p>
+        <p data-reveal>On January 1, 2027 we checked this against real earnings that owners show on Rocquire from their Roblox analytics. For the four listed games we also track, our estimate was 0.9, 1.0, 1.2 and 2.2 times what the game really earned. The best open offers on 16 listed games came to a median 0.7 months of real revenue. That's a small sample, and offers aren't completed sales.</p>
         <p data-reveal>$0.02 a player-hour sets the scale. It puts the whole chart at roughly two-thirds of what Roblox pays developers (it paid $1.5 billion through DevEx in 2025), which fits how concentrated earnings are, and it keeps the typical board game near where our old visits-based estimate put it. It's the same for every game, so it never changes which of two games is worth more. A game that isn't on the chart earns less than the last game on it, so that's its ceiling and we price it at half. A small game ranked high counts at no more than 3× typical earnings per player.</p>
         <p data-reveal>The price is that revenue × months of revenue. We show the middle and a likely range, about 2× from low to high for a game on the chart, wider when it isn't. The two uncertainties are combined the way independent errors are, not by multiplying both worst cases. Months start in the middle of the range for its age and go lower when a game is falling or well off its peak. Once we've tracked a game for 4 weeks, they come from its measured decline instead. Rebuild the price on real revenue once the seller shares it.</p>
       </div>
@@ -652,11 +653,11 @@
     FIRST = true; W = [25, 25, 15, 15, 10, 10];
     WN = ["Momentum", "Stickiness", "Updates", "Originality", "Earnings", "Ease of buying"];
   }
-  var hot = P.filter(function (p) { return p.score >= 75; }).length;
+  var HOT = FIRST ? 75 : 70, hot = P.filter(function (p) { return p.score >= HOT; }).length;
   $("issue-date").textContent = "Data as of " + META.snapshot;
   $("issue-note").textContent = META.issueNote;
   $("foot-data").textContent = "Data as of " + META.snapshot + ".";
-  $("lede-sub").textContent = "Every game that made today's cut, scored out of 100. We checked " + commas(META.checked) + " games across Roblox's public chart lists. " + META.pool + " were under four months old, had 500 to 15,000 players and were rated 85% or better. " + P.length + " made the board. " + hot + " scored 75 or higher.";
+  $("lede-sub").textContent = "Every game that made today's cut, scored out of 100. We checked " + commas(META.checked) + " games across Roblox's public chart lists. " + META.pool + " were under " + (FIRST ? "four" : "six") + " months old, had 500 to 15,000 players and were rated 85% or better. " + P.length + " made the board. " + hot + (FIRST ? " scored 75 or higher." : " have better odds than most of keeping their players.");
   if (FIRST) $("lede-sub").textContent += " This board still uses our first score. The new one starts with the next reading.";
   $("method-readings").textContent = META.readings;
   $("chart-note").textContent = "Past hits show reported peaks and live counts, so they run high. Today's games show " + META.playersNote + ", so they run low. Hover or tap a point for details, or open the numbers below.";
@@ -727,8 +728,19 @@
     return frag;
   }
   function monthsText(p) { return SBV.monthsWhy(p.val) + (p.val.months.basis === "measured" ? "" : " The few games that hold their players are worth more."); }
-  function band(p) { return el("span", "band-chip" + (p.score >= 75 ? " hot" : ""), p.score >= 75 ? (FIRST ? "Strong today" : "Likelier to last") : "On the board"); }
-  function growing(p) { return p.x.pgrowth7 >= 1.25; }
+  function band(p) {
+    var o = odds(p);
+    if (o) return el("span", "band-chip" + (p.score >= 70 ? " hot" : ""), o.t);
+    return el("span", "band-chip" + (p.score >= 75 ? " hot" : ""), p.score >= 75 && FIRST ? "Strong today" : "On the board");
+  }
+  function growing(p) { return (p.x.sgrowth7 || p.x.pgrowth7) >= 1.25; }
+  // Chance of keeping at least half its players for four weeks, by score. From about 1,700 readings of
+  // young games between Oct 30 and Dec 4, 2026. The range covers games we lost sight of either way.
+  // Small games are scored against each other and weren't part of that test, so they get no odds.
+  function odds(p) {
+    if (FIRST || p.small) return null;
+    return p.score >= 70 ? { t: "Better odds", w: "about 1 in 2 (48 to 58%)" } : p.score >= 40 ? { t: "Average odds", w: "about 1 in 3 (34 to 37%)" } : { t: "Low odds", w: "about 1 in 6 (17 to 18%)" };
+  }
 
   // ---------- extra data: trends, money, creator, audience ----------
   var SVG_NS = "http://www.w3.org/2000/svg";
@@ -967,6 +979,7 @@
       if (p.brand === "ready") chips.appendChild(el("span", "chip good", "Brand-ready"));
       det.appendChild(chips);
       det.appendChild(el("p", "comp", compLine(p)));
+      if (odds(p)) det.appendChild(el("p", null, "Chance of keeping at least half its players for the next four weeks: " + odds(p).w + ", going by past games with similar scores."));
       var why = el("div", "why");
       var rs = reasons(p);
       WN.forEach(function (n, i) {
@@ -1016,7 +1029,7 @@
     if (navLink) navLink.parentNode.hidden = !S.length;
     if (!S.length) return;
     $("small").hidden = false;
-    $("small-sub").textContent = "Young games with " + commas(info.lo || 100) + " to 499 players that pass the board's other rules: under four months old, rated 85% or better and getting visits." + (info.pool ? " " + info.pool + " did today, and the " + S.length + " shown scored " + (info.min || 50) + " or more against each other." : "");
+    $("small-sub").textContent = "Young games with " + commas(info.lo || 100) + " to 499 players that pass the board's other rules: under " + (FIRST ? "four" : "six") + " months old, rated 85% or better and getting visits." + (info.pool ? " " + info.pool + " did today, and the " + S.length + " shown scored " + (info.min || 50) + " or more against each other." : "");
     var box = $("small-list");
     box.textContent = "";
     S.slice().sort(function (a, b) { return b.score - a.score || b.playing - a.playing; }).forEach(function (p) { box.appendChild(gameRow(p)); });
@@ -1615,7 +1628,7 @@
       var a3 = s("text", { x: x(32) + 10, y: y(100000) + 40, "class": "ann" }, svg); a3.textContent = "100K by day 32";
     }
     P.forEach(function (p) {
-      var isHot = p.score >= 75;
+      var isHot = p.score >= HOT;
       var cx = x(Math.min(p.age, 160)), cy = y(Math.max(p.playing, 250));
       s("circle", { cx: cx, cy: cy, r: 5, fill: isHot ? "var(--accent)" : "var(--ink)", stroke: isHot ? "var(--ink)" : "var(--surface)", "stroke-width": isHot ? 1.5 : 2 }, svg);
       marks.push({ x: cx, y: cy, title: p.name, body: "Day " + p.age + ". " + commas(p.playing) + " players. Score " + p.score + "." });

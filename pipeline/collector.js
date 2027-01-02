@@ -330,7 +330,7 @@ window.BRC = (function () {
       });
       board.forEach(function (r) { peak[r.uid] = [r.playing, today]; });
       // The games the first score would have picked today, under its own rules.
-      var old = pool.filter(function (r) { return !r.ip && !r.flags.length && r.old >= 55; }).sort(function (a, b) { return b.old - a.old || b.playing - a.playing; }).slice(0, 50).map(function (r) { return r.uid; });
+      var old = pool.filter(function (r) { return !r.ip && !r.flags.length && r.old != null && r.old >= 55; }).sort(function (a, b) { return b.old - a.old || b.playing - a.playing; }).slice(0, 50).map(function (r) { return r.uid; });
       tr.batches.push({
         d: today, t: now.toISOString(), model: 2, old: old,
         picks: board.map(function (r, i) { return { uid: r.uid, pid: r.pid, name: r.name, rank: i + 1, score: r.score }; }),
@@ -483,7 +483,7 @@ window.BRC = (function () {
       else if (!r) why = "Dropped off Roblox's chart lists";
       else if (r.playing > 15000) why = "Grew past 15,000 players";
       else if (r.playing < 500) why = "Fell under 500 players";
-      else if (r.age > 120) why = "Turned four months old";
+      else if (r.age > 183) why = "Turned six months old";
       else if (r.like < 0.85) why = "Rating fell under 85%";
       else if (inPool[p.uid] && (inPool[p.uid].ip || (inPool[p.uid].flags || []).length)) why = "Picked up a red flag: " + (inPool[p.uid].ip ? "name may reference " + inPool[p.uid].ip : inPool[p.uid].flags[0]);
       else why = "Scored below this week's cut";
@@ -638,19 +638,29 @@ window.BRC = (function () {
       var wave = WAVE.test(g.name);
       // Players now as a share of the most we've seen at any daily reading. Null until there's an earlier one.
       var top = 0; prior.forEach(function (s) { var a = s.g[g.id]; if (a && a[1] > top) top = a[1]; });
-      var hold = top ? g.playing / Math.max(top, g.playing) : null;
+      // Players jump about 18% from one day to the next, so the size limits, the score and the growth
+      // label use the middle of the last three readings. Players shown on the site are the live count.
+      var rec = [g.playing]; prior.forEach(function (s) { var a = s.g[g.id]; if (a && a[1] && daysAgo(s) <= 2.6) rec.push(a[1]); });
+      rec.sort(function (a, b) { return a - b; });
+      var steady = rec.length % 2 ? rec[rec.length >> 1] : Math.round((rec[rec.length / 2 - 1] + rec[rec.length / 2]) / 2);
+      var hold = top ? steady / Math.max(top, g.playing) : null;
       var shape = ((STAIR[g.genre_l1] && !wave) || /fish/i.test(g.name)) ? "staircase" : "rocket";
       return {
         g: g, uid: g.id, pid: g.rootPlaceId, name: g.name, creator: (g.creator && g.creator.name) || "", cid: g.creator && g.creator.id, ctype: g.creator && g.creator.type,
         ver: g.creator && g.creator.hasVerifiedBadge, genre: g.genre_l1 || "", genre2: g.genre_l2 || "", age: age, playing: g.playing, visits: g.visits,
-        life: life, pace: pace, fresh: fresh, accel: accel, pgrowth7: pgrowth7, hold: hold, mult: mult, decay: decay,
+        life: life, pace: pace, fresh: fresh, accel: accel, pgrowth7: pgrowth7, steady: steady, sgrowth7: a7 && a7[1] > 0 ? steady / a7[1] : null, hold: hold, mult: mult, decay: decay,
         sess: g.playing * 1440 / pace, like: like, favk: g.favoritedCount / Math.max(g.visits, 1) * 1000, vk: (up + down) / Math.max(g.visits, 1) * 1000,
         hrs: hrs, U: s["up-and-coming"] || 0, T: s["top-trending"] || 0, E: s["top-earning"] || 0, R: s["top-revisited"] || 0, Gk: gk ? s[gk] : 0,
         sorts: s, wave: wave, shape: shape, ip: ipOf(g.name)
       };
     });
 
-    var pool = rows.filter(function (r) { return r.playing >= 500 && r.playing <= 15000 && r.age <= 120 && r.like >= 0.85 && r.pace > 0; });
+    // Games stay eligible for six months (four until January 2, 2027). The score favors games that have
+    // lasted, and the four-month limit was dropping some of the best ones. In our readings, games from
+    // four to five and a half months old held their players better than younger ones over two weeks,
+    // even counting every game that left the chart lists as lost.
+    var BOARD_AGE = 183;
+    var pool = rows.filter(function (r) { return r.steady >= 500 && r.steady <= 15000 && r.age <= BOARD_AGE && r.like >= 0.85 && r.pace > 0; });
     // The first score, used for the board until January 1, 2027. It no longer ranks anything: it only
     // names the games it would have picked each Monday, so the track record can compare the two scores.
     function rawParts(r, members) {
@@ -687,13 +697,16 @@ window.BRC = (function () {
     function scoreAll(members, list) {
       list = list || pool;
       var parts = list.map(function (r) { return rawParts(r, members[r.uid] && members[r.uid].members); });
-      var pm = pct(parts.map(function (p) { return p.mom; })), ps = pct(parts.map(function (p) { return p.st; }));
+      // The first score ranked games under four months old against each other, so it still does.
+      var young4 = list.map(function (r, i) { return i; }).filter(function (i) { return list[i].age <= 120; });
+      var pmY = pct(young4.map(function (i) { return parts[i].mom; })), psY = pct(young4.map(function (i) { return parts[i].st; })), pm = {}, ps = {};
+      young4.forEach(function (i, j) { pm[i] = pmY[j]; ps[i] = psY[j]; });
       var pa = pct(list.map(function (r) { return r.age; }));
       var known = list.filter(function (r) { return r.hold != null; }), ph = pct(known.map(function (r) { return r.hold; }));
       var holdOf = {}; known.forEach(function (r, i) { holdOf[r.uid] = ph[i]; });
       list.forEach(function (r, i) {
         var p = parts[i];
-        r.old = Math.round(pm[i] * 25) + Math.round(ps[i] * 25) + Math.round(p.lo) + Math.round(p.og) + p.mon + p.deal - p.flags.length * 5;
+        r.old = pm[i] == null ? null : Math.round(pm[i] * 25) + Math.round(ps[i] * 25) + Math.round(p.lo) + Math.round(p.og) + p.mon + p.deal - p.flags.length * 5;
         r.comp = [Math.round(pa[i] * 55), Math.round((holdOf[r.uid] != null ? holdOf[r.uid] : 0.5) * 30), r.genre === "Simulation" ? 0 : 15];
         r.score = r.comp.reduce(function (a, b) { return a + b; }, 0) - p.flags.length * 5;
         r.flags = p.flags; r.own = p.own;
@@ -708,14 +721,14 @@ window.BRC = (function () {
     scoreAll(extra);
     var board = pool.filter(function (r) { return !r.ip && !r.flags.length && r.score >= 55; }).sort(function (a, b) { return b.score - a.score || b.playing - a.playing; }).slice(0, BOARD_MAX);
 
-    // Small games: 100 to 499 players, otherwise the board's rules (under four months old, rated 85% or
+    // Small games: 100 to 499 players, otherwise the board's rules (under six months old, rated 85% or
     // better, visits coming in). They're scored against each other, never against the board, so they
     // don't change the board's scores, the weekly picks or the track record. Many buyers want games
     // before they reach 500 players. If anything here fails, the board still goes out without them.
     var SMALL_MAX = 30, SMALL_MIN = 50, SMALL_LO = 100;
     var spool = [], small = [], extraS = {}, smallError = null;
     try {
-      spool = rows.filter(function (r) { return r.playing >= SMALL_LO && r.playing < 500 && r.age <= 120 && r.like >= 0.85 && r.pace > 0; });
+      spool = rows.filter(function (r) { return r.steady >= SMALL_LO && r.steady < 500 && r.age <= BOARD_AGE && r.like >= 0.85 && r.pace > 0; });
       if (spool.length >= 2) {
         scoreAll({}, spool);
         var scands = spool.filter(function (r) { return !r.ip && !r.flags.length; }).sort(function (a, b) { return b.score - a.score; }).slice(0, SMALL_MAX + 10);
@@ -790,7 +803,7 @@ window.BRC = (function () {
     // One row per game, the same layout for the board and the small-games list.
     function rowOf(r, i, ex, deepBy, key) {
       var e = ex[r.uid] || {};
-      var x = { passes: e.passes, pmin: e.pmin, pmax: e.pmax, members: e.members, discord: /discord/i.test(r.g.description || "") ? 1 : 0, cid: r.cid, ctype: r.ctype, pgrowth7: r.pgrowth7 != null ? r1(r.pgrowth7) : null, decay: r.decay != null ? r1(r.decay * 100) : null,
+      var x = { passes: e.passes, pmin: e.pmin, pmax: e.pmax, members: e.members, discord: /discord/i.test(r.g.description || "") ? 1 : 0, cid: r.cid, ctype: r.ctype, pgrowth7: r.pgrowth7 != null ? r1(r.pgrowth7) : null, sgrowth7: r.sgrowth7 != null ? Math.round(r.sgrowth7 * 100) / 100 : null, steady: r.steady, decay: r.decay != null ? r1(r.decay * 100) : null,
         rank: i + 1, uid: r.uid, trend: trendOf(r, key), deep: deepBy[r.uid] || null,
         niche: nicheOf(r), where: sortCodes(r.sorts), upd: updRecord(r.uid, hist.snaps, idx0[r.uid] && idx0[r.uid].nh) };
       if (key === "sm") x.small = 1;

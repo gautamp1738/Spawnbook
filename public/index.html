@@ -94,6 +94,7 @@
   <div class="c-r stack" data-reveal>
     <p class="h-big">About one more month of what it earns</p>
     <p>We followed 228 young games for eight weeks. If money moves with players, a typical one under two months old went on to earn about 0.8 months of what it was making when we found it. From two to four months old, it was 1.1.</p>
+    <p>Buyers seem to agree. On January 1, 2027, the best offer on 16 games listed on Rocquire was typically 0.7 months of what the game really earned.</p>
     <p class="small muted">All 228 are from fall 2026, and this counts only what the game earns, not what a new owner could do with it. Real earnings decide a real price.</p>
     <p class="form-row"><a class="button" href="value">Value your game</a> <a class="link" href="connect">Prove your numbers with a free link</a></p>
   </div>
@@ -331,7 +332,7 @@
 
   fetch("/api/teaser").then(function (r) { return r.json(); }).then(function (d) {
     if (!d.top || !d.top.length) return;
-    d.top.forEach(function (g) { row($("today"), g, String(g.score), commas(g.players) + " players, " + g.age + " days old"); });
+    d.top.forEach(function (g) { row($("today"), g, String(g.score), (g.odds ? g.odds + " odds of keeping its players. " : "") + commas(g.players) + " players, " + g.age + " days old"); });
     $("today-sub").textContent = (d.checked ? "We checked " + commas(d.checked) + " games on " + d.date + ". " : "") + "These scored highest out of 100. Most will shrink.";
   }).catch(function () {});
 

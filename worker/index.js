@@ -1470,7 +1470,7 @@ async function teaser(env, url) {
     date: BR.META && BR.META.snapshot,
     count: board.length,
     checked: (BR.META && BR.META.checked) || null,
-    top: board.slice(0, 5).map((r) => ({ pid: r[0], name: r[1], genre: r[4], age: r[6], players: r[7], score: r[24] })),
+    top: board.slice(0, 5).map((r) => ({ pid: r[0], name: r[1], genre: r[4], age: r[6], players: r[7], score: r[24], odds: String(r[23]).split("/").length === 3 ? (r[24] >= 70 ? "Better" : r[24] >= 40 ? "Average" : "Low") : null })),
   }, 200, "public, max-age=300");
 }
 

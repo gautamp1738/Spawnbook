@@ -342,8 +342,8 @@ function analyse(ctx) {
 
   // Age.
   if (age <= 60) add(good, 70, "Inside the breakout window", "Launched " + days(ageD) + " ago. Of the young games in Roblox's top 100 that we studied, 74% were under 60 days old, and the typical one was 37 days old.");
-  else if (age <= 120) add(know, 50, ageD + " days old", "Past the first two months, when most breakouts happen, but young enough for our board, which takes games up to 120 days old.");
-  else if (age <= 183) add(check, 55, "Older than most breakouts", "Launched " + days(ageD) + " ago. Only 4 of the 42 young hits we studied were older than four months, so price it on what it earns now rather than on growth.");
+  else if (age <= 120) add(know, 50, ageD + " days old", "Past the first two months, when most breakouts happen, but young enough for our board, which takes games up to six months old. Games that have lasted this long tend to keep more of their players than newer ones.");
+  else if (age <= 183) add(know, 50, ageD + " days old", "Older than most breakouts: only 4 of the 42 young hits we studied were past four months. In our readings, games this age hold their players better than newer ones, so price it on what it earns now.");
   else add(check, 50, "Over six months old", "Launched " + days(ageD) + " ago. Spawnbook looks for games under six months old; for an older game, price it on steady earnings.");
 
   // Growth.
@@ -483,7 +483,7 @@ function analyse(ctx) {
     add(check, 65, "Made our cut, then got flagged", flaggedOff[4] + ".", { board: true });
   } else {
     const why = [];
-    if (age > 120) why.push("it's older than 120 days");
+    if (age > 183) why.push("it's older than six months");
     if (g.playing < 500) why.push("it has fewer than 500 players");
     if (g.playing > 15000) why.push("it has more than 15,000 players");
     if (like != null && like < 0.85) why.push("its rating is under 85%");
@@ -524,7 +524,7 @@ function analyse(ctx) {
   const val = SBV.value({
     // Without today's chart, a young game in today's reading still has its rank in our record.
     rank: earn && earn.ranks ? SBV.rankOf(earn, uid) : inToday ? (ex.s && ex.s.te) || 0 : null,
-    players: lastRow && hx && lastRow.d === hx.dates[hx.dates.length - 1] ? lastRow.players : g.playing,
+    players: x26.steady || (lastRow && hx && lastRow.d === hx.dates[hx.dates.length - 1] ? lastRow.players : g.playing),
     shape,
     age,
     decay: row && row[25] && x26.decay != null ? x26.decay / 100 : null,

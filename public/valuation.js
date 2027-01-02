@@ -30,12 +30,19 @@
    A game still earning at six months to a year gets 4-9 months, and after a year 8-18, centered on
    the year of revenue that analysts, published guides and the reported deals put established games
    at. We haven't been able to test those two against our own readings.
-   When we've tracked a game 4 weeks we use its measured decline instead: its future revenue adds up
-   to one month's revenue divided by the share it loses a month. Under six months old that's held to
-   0.7 to 2 months, because even games that had held steady for four weeks typically lost about half
-   their players in the next four. After that the cap is 18. Every range is placed lower when the game
-   is falling, and an older game that's falling is priced well below its age. Upside isn't priced in:
-   buyers pay for it with a stake or revenue share instead.
+   A young game's own past decline isn't used. Until January 2, 2027 we assumed a game would keep
+   shrinking at last month's rate, but in our readings games that had lost 70 to 90% of their players in
+   a month kept 40% over the next four weeks, about the same as games that had lost none (46%). Older
+   games, and the calculator when an owner types a long-run decline, still use it, up to 18 months.
+   Every range is placed lower when the game is falling this week, and an older game that's falling is
+   priced well below its age. Upside isn't priced in: buyers pay for it with a stake or revenue share.
+
+   Checked against real money on January 1, 2027, using what owners' Roblox analytics showed on Rocquire:
+   - Revenue: for the four listed games we also track, our estimate was 0.9, 1.0, 1.2 and 2.2 times what
+     the game really earned. Earnings per player-hour on ten listings ran from about $0.003 to $0.03, so a
+     game that's off the chart gets a wide range.
+   - Months: the best open offer on 16 games was a median 0.7 months of revenue (half from 0.6 to 1.1).
+     Those are offers, not completed sales.
 
    The range is a likely range, not best case to worst case. The two uncertainties (revenue, months)
    are combined the way independent errors are, rather than multiplying both worst cases together. */
@@ -48,12 +55,11 @@
   var MONTHS = { fresh: [0.5, 0.8, 1.2], young: [0.6, 1.1, 1.6], rocket: [0.7, 1, 1.8], fading: [2, 3, 4.5], settled: [4, 6, 9], established: [8, 12, 18] };
   var YOUNG_DAYS = 60, LATE_DAYS = 120;            // two months, four months
   var SETTLED_DAYS = 183, ESTABLISHED_DAYS = 365; // six months, a year
-  var CAP_YOUNG = 2, CAP_OLD = 18;                // most months a measured decline can give
-  var FLOOR_YOUNG = 0.7, FLOOR_OLD = 1;           // and the fewest
+  var CAP = 18, FLOOR = 1;                        // most and fewest months a measured decline can give
   var LOWER = { established: "settled", settled: "fading" }; // where a falling older game is priced
   // How far each revenue estimate could reasonably be off, as a factor either way.
-  var K_REV = { seller: 1, rank: 1.3, capped: 1.6, visits: 2, offchart: 2, unknown: 2.5 };
-  var K_MONTHS = { measured: 1.5, genre: 1.6, age: 1.4, fixed: 1 };
+  var K_REV = { seller: 1, rank: 1.3, capped: 1.6, visits: 2, offchart: 3, unknown: 2.5 };
+  var K_MONTHS = { measured: 1.2, genre: 1.6, age: 1.4, fixed: 1 };
 
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
   function median(xs) {
@@ -141,10 +147,8 @@
   function months(o) {
     o = o || {};
     var tier = tierOf(o), old = !!LOWER[tier];
-    if (o.decay > 0) {
-      // Without an age (the calculator), the owner's own long-run decline gets the higher cap.
-      var cap = old || o.age == null ? CAP_OLD : CAP_YOUNG;
-      return { mid: clamp(1 / o.decay, cap === CAP_OLD ? FLOOR_OLD : FLOOR_YOUNG, cap), k: cap === CAP_OLD ? 1.2 : K_MONTHS.measured, basis: "measured", decay: o.decay, cap: cap, capped: 1 / o.decay > cap, tier: tier };
+    if (o.decay > 0 && (old || o.age == null)) {
+      return { mid: clamp(1 / o.decay, FLOOR, CAP), k: K_MONTHS.measured, basis: "measured", decay: o.decay, cap: CAP, capped: 1 / o.decay > CAP, tier: tier };
     }
     var used = tier, f = 1, why = null;
     if (o.week != null && o.week <= -0.2) { f = 0.75; why = "falling"; if (old) used = LOWER[tier]; }
@@ -173,7 +177,7 @@
     var last = s.length ? s[s.length - 1][1] : null;
     return {
       rank: earn && earn.ranks ? rankOf(earn, x.uid) : row[18] || 0, // the collector reads the whole chart
-      players: row[7],
+      players: x.steady || row[7], // the middle of the last three daily readings
       shape: row[21],
       age: row[6],
       decay: row[25] && x.decay != null ? x.decay / 100 : null,
@@ -211,7 +215,7 @@
     var s = "#" + r.rank + " on Roblox's Top Earning chart today. The " + near + ", and it earns about what they do.";
     if (r.players) {
       var ratio = r.players / r.peers;
-      if (ratio >= 1.6) s += " At that reading it had " + times(ratio) + " their players (" + commas(r.players) + "), so it earns less per player than they do.";
+      if (ratio >= 1.6) s += " In our daily readings it had " + times(ratio) + " their players (" + commas(r.players) + "), so it earns less per player than they do.";
       else if (ratio <= 0.6) s += " It has fewer players than they do, so it earns more per player.";
     }
     return s;
@@ -221,7 +225,7 @@
     var m = v.months;
     if (m.basis === "measured") {
       var s0 = "It's losing about " + Math.round(m.decay * 100) + "% of its players a month, so we price it at about " + trim(m.mid) + (trim(m.mid) === "1" ? " month" : " months") + " of revenue";
-      if (m.capped) s0 += ", the most we give " + (m.cap === CAP_OLD ? "any game" : "a game under six months old, because most games that hold for four weeks still fall in the next four");
+      if (m.capped) s0 += ", the most we give any game";
       return s0 + ".";
     }
     if (m.tier !== m.shape) {
@@ -238,7 +242,7 @@
   }
 
   root.SBV = {
-    RATE: RATE, HOURS: HOURS, DEVEX: DEVEX, PER_VISIT: PER_VISIT, MONTHS: MONTHS, CAP_YOUNG: CAP_YOUNG, CAP_OLD: CAP_OLD, tierOf: tierOf,
+    RATE: RATE, HOURS: HOURS, DEVEX: DEVEX, PER_VISIT: PER_VISIT, MONTHS: MONTHS, CAP_OLD: CAP, tierOf: tierOf,
     curveFrom: curveFrom, revenue: revenue, months: months, value: value, boardInput: boardInput, rankOf: rankOf, median: median,
     money: money, confLabel: confLabel, rangeText: rangeText, revenueWhy: revenueWhy, monthsWhy: monthsWhy,
   };

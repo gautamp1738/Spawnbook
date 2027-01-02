@@ -23,7 +23,10 @@ const r1 = (x) => Math.round(x * 10) / 10;
 const first = new Map(); // uid -> the first batch that logged it
 for (const b of track.batches) {
   const uids = b.picks.map((p) => p.uid).concat(b.pool || []);
-  for (const u of uids) if (!first.has(String(u)) && b.at0[u] && b.at0[u][1] > 0) first.set(String(u), b);
+  // The board took games up to six months old from January 2027. These numbers stay with games under
+  // four months, so every Monday counts the same kind of game.
+  const old = (u) => b.model === 2 && index[u] && index[u].cr && (Date.parse(b.d) - Date.parse(index[u].cr)) / 864e5 > 120.5;
+  for (const u of uids) if (!old(u) && !first.has(String(u)) && b.at0[u] && b.at0[u][1] > 0) first.set(String(u), b);
 }
 
 const at = {}; // checkpoint -> { n, gone, kept: median % of players left, low, high, half, doubled }
