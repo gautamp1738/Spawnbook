@@ -211,7 +211,7 @@
     var s = "#" + r.rank + " on Roblox's Top Earning chart today. The " + near + ", and it earns about what they do.";
     if (r.players) {
       var ratio = r.players / r.peers;
-      if (ratio >= 1.6) s += " It has " + times(ratio) + " their players, so it earns less per player than they do.";
+      if (ratio >= 1.6) s += " At that reading it had " + times(ratio) + " their players (" + commas(r.players) + "), so it earns less per player than they do.";
       else if (ratio <= 0.6) s += " It has fewer players than they do, so it earns more per player.";
     }
     return s;
