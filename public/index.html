@@ -70,7 +70,7 @@
 <section class="sec wrap grid" aria-labelledby="pick-h">
   <div class="c-l stack">
     <h2 id="pick-h" class="head" data-reveal>Our picks against the market</h2>
-    <p class="lead" data-reveal id="vs-lead">Every Monday we score the young games growing fastest and log our top picks.</p>
+    <p class="lead" data-reveal id="vs-lead">Every Monday we score young games and log our top picks.</p>
     <p data-reveal>The market is every other young game that passed the same filters that day but didn't make our board.</p>
     <p data-reveal><a class="link" href="track">See every pick and how it did</a></p>
   </div>
@@ -93,15 +93,15 @@
   </div>
   <div class="c-r stack" data-reveal>
     <p class="h-big">About one more month of what it earns</p>
-    <p>We followed 112 games from our board for eight weeks. If money moves with players, the typical game went on to earn about as much as it made in one month when we found it. Half landed between 0.7 and 1.8 months.</p>
-    <p class="small muted">All 112 are from fall 2026, and this counts only what the game earns, not what a new owner could do with it. Real earnings decide a real price.</p>
+    <p>We followed 228 young games for eight weeks. If money moves with players, a typical one under two months old went on to earn about 0.8 months of what it was making when we found it. From two to four months old, it was 1.1.</p>
+    <p class="small muted">All 228 are from fall 2026, and this counts only what the game earns, not what a new owner could do with it. Real earnings decide a real price.</p>
     <p class="form-row"><a class="button" href="value">Value your game</a> <a class="link" href="connect">Prove your numbers with a free link</a></p>
   </div>
 </section>
 
 <section class="sec wrap grid h-today" aria-labelledby="today-h">
   <div class="c-l stack">
-    <h2 id="today-h" class="head" data-reveal>Growing fastest today</h2>
+    <h2 id="today-h" class="head" data-reveal>Today's top five</h2>
     <p data-reveal id="today-sub">A new board every afternoon, Pacific time.</p>
     <p data-reveal><a class="button" href="board">See the whole board</a></p>
     <form class="mail-mini" data-daily-email action="/api/daily-email" method="post" novalidate id="mail-home">
@@ -298,7 +298,8 @@
   else [7, 14, 28].filter(function (k) { return left[k] != null; }).forEach(function (k, i) { timers.push(setTimeout(function () { crowd(k); }, 1100 + i * 1300)); });
 
   // Our picks against the market. The heading follows the numbers, so it can't claim a lead that's gone.
-  var V = FD.vs || {}, vs = $("vs"), four = V[28];
+  // Once the new score's picks are four weeks old, they take over from the first score's.
+  var isNew = !!(FD.vs2 && FD.vs2[28]), V = (isNew ? FD.vs2 : FD.vs) || {}, vs = $("vs"), four = V[28];
   if (four && four.picks - four.others >= 3) {
     $("pick-h").textContent = "Our picks held on longer";
     $("vs-lead").textContent = "After four weeks, the typical game we picked had " + four.picks + "% of its players left. The market had " + four.others + "%." + (V[56] && V[56].picks - V[56].others < 3 ? " By eight weeks the lead was gone." : "");
@@ -316,7 +317,7 @@
     });
     vs.appendChild(row);
   });
-  if (four) vs.parentNode.insertBefore(el("p", "c-r small muted vs-note", "Typical share of players left. At four weeks that's " + commas(four.nPicks) + " picks and " + commas(four.nOthers) + " others, each counted once. The track record counts a game again every Monday it stays on the board, and there the two come out about even at four weeks."), vs.nextSibling);
+  if (four) vs.parentNode.insertBefore(el("p", "c-r small muted vs-note", (isNew ? "" : "These picks used our first score. We switched to a new one in January 2027, built to find games that last, and its results will show here once they're four weeks old. ") + "Typical share of players left. At four weeks that's " + commas(four.nPicks) + " picks and " + commas(four.nOthers) + " others, each counted once. The track record counts a game again every Monday it stays on the board" + (isNew ? ", so its numbers differ a little." : ", and there the two come out about even at four weeks.")), vs.nextSibling);
   else vs.hidden = true;
 
   function row(box, g, right, sub) {

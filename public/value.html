@@ -63,7 +63,8 @@
         <div class="a-fade">
           <span class="lbl" id="fade-lbl">How is it doing?</span>
           <div class="seg" role="group" aria-labelledby="fade-lbl">
-            <button type="button" id="f-rocket" aria-pressed="true">Under 6 months old</button>
+            <button type="button" id="f-fresh" aria-pressed="false">Under 2 months old</button>
+            <button type="button" id="f-young" aria-pressed="true">2 to 6 months old</button>
             <button type="button" id="f-settled" aria-pressed="false">Steady, 6 to 12 months old</button>
             <button type="button" id="f-established" aria-pressed="false">Steady, over a year old</button>
             <button type="button" id="f-measured" aria-pressed="false">I know how fast it's losing players</button>
@@ -86,7 +87,7 @@
           <li>Kids and Select audiences already unlocked</li>
           <li>Most traffic comes from Roblox recommendations, not ads</li>
         </ul>
-        <p class="small muted">A starting range, not an appraisal. Everything stays in your browser. Robux convert at the DevEx rate, $0.0038 each. Visits use a rule of thumb, about $0.008 of developer revenue each, so they give a wide range. Games under six months old are priced at 0.7 to 1.8 months of revenue, because that's what 112 young games we followed for eight weeks went on to earn. A game still earning at 6 to 12 months gets 4 to 9, and after a year 8 to 18, about where analysts and the few reported deals put established games. Nothing goes past 18, because buyers discount for risk.</p>
+        <p class="small muted">A starting range, not an appraisal. Everything stays in your browser. Robux convert at the DevEx rate, $0.0038 each. Visits use a rule of thumb, about $0.008 of developer revenue each, so they give a wide range. Games under two months old are priced around 0.8 months of revenue and older young games around 1.1, because that's what 228 games we followed for eight weeks went on to earn. A game still earning at 6 to 12 months gets 4 to 9, and after a year 8 to 18, about where analysts and the few reported deals put established games. Nothing goes past 18, because buyers discount for risk.</p>
         <p><a class="link" href="#request">Want a real valuation? Send us your game</a></p>
         <p><a class="link" href="sell">Open to selling? Tell buyers about your game</a></p>
       </div>
@@ -225,10 +226,11 @@
   function parseNum(s) { var n = Number(String(s || "").replace(/[^0-9.]/g, "")); return isFinite(n) ? n : 0; }
 
   // ---------- value: the headline you can type ----------
-  var fade = "rocket";
-  var FADES = { rocket: "f-rocket", settled: "f-settled", established: "f-established", measured: "f-measured" };
+  var fade = "young";
+  var FADES = { fresh: "f-fresh", young: "f-young", settled: "f-settled", established: "f-established", measured: "f-measured" };
   var FADE_NOTE = {
-    rocket: " (young games usually earn 0.7 to 1.8 more)",
+    fresh: " (half of games this young earn 0.5 to 1.2 more)",
+    young: " (half of games this age earn 0.6 to 1.6 more)",
     settled: " (games still earning at 6 to 12 months sell for 4 to 9)",
     established: " (games still earning after a year sell for 8 to 18)",
     measured: ", from its decline"
@@ -250,6 +252,7 @@
     if (!q) { $("v-range").textContent = "Type a number"; $("v-line").textContent = "Try 2,500,000 Robux, 40 million visits or $9,500."; $("v-lasts").textContent = ""; return; }
     // Same model as the board (public/valuation.js), on the revenue typed in.
     var o = { shape: fade === "settled" || fade === "established" ? fade : "rocket" };
+    if (fade === "fresh") o.age = 30; else if (fade === "young") o.age = 90;
     if (q.kind === "robux") o.seller = q.n * SBV.DEVEX;
     else if (q.kind === "usd") o.seller = q.n;
     else o.visitsMonth = q.n;

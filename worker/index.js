@@ -325,7 +325,7 @@ async function todaysPicks(env, origin) {
 
 function dailyEmail(today, origin, d) {
   const unsub = origin + "/unsubscribe?t=" + d.token;
-  const lines = ["Hi,", "", "Here's today's top 5 from Spawnbook (" + noYear(today.date) + "): young Roblox games growing fast, scored out of 100. Most games like these lose players quickly, so the score says how a game is doing today, not how it will do next.", ""];
+  const lines = ["Hi,", "", "Here's today's top 5 from Spawnbook (" + noYear(today.date) + "): young Roblox games scored out of 100 on staying power. Most young games lose players quickly. These have lasted longer than most and are closer to their peak.", ""];
   today.picks.forEach((p, i) => {
     lines.push((i + 1) + ". " + p.name + " (score " + p.score + ")");
     lines.push("   " + commas(p.players) + " playing, " + shortNum(p.perDay) + " visits a day, " + (p.genre ? p.genre + ", " : "") + p.age + " days old. Estimated price about " + usd(p.price) + ".");
@@ -348,7 +348,7 @@ function discordPicks(today, origin) {
     embeds: [{
       title: "Today's top 5 young Roblox games",
       url: origin + "/board",
-      description: noYear(today.date) + ". Scored out of 100 on growth, stickiness, updates, originality, earnings and ease of buying.",
+      description: noYear(today.date) + ". Scored out of 100 on staying power: age, how close a game is to its peak, and genre.",
       color: 0xf6e016,
       fields: today.picks.map((p, i) => ({
         name: (i + 1) + ". " + p.name.slice(0, 200) + " (" + p.score + ")",
@@ -551,7 +551,7 @@ async function dailyEmailApi(request, env, url, ctx) {
     const p = sendEmail(env, {
       to: email,
       subject: "You're in: Spawnbook's daily top 5",
-      text: ["Hi,", "", "Thanks for signing up. Every evening, Pacific time, you'll get Spawnbook's top 5 young Roblox games: the small games growing fastest, scored out of 100.", "", "The full board is at " + url.origin + "/board", "", "Gautam Prasanna", "Spawnbook, spawnbook.com", "", ADDRESS, "Unsubscribe: " + unsub].join("\n"),
+      text: ["Hi,", "", "Thanks for signing up. Every evening, Pacific time, you'll get Spawnbook's top 5 young Roblox games, scored out of 100 on staying power.", "", "The full board is at " + url.origin + "/board", "", "Gautam Prasanna", "Spawnbook, spawnbook.com", "", ADDRESS, "Unsubscribe: " + unsub].join("\n"),
       headers: { "List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     });
     if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;

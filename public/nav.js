@@ -14,7 +14,7 @@
     ["Look up games", [
       ["g", "Look up a game", "Type any Roblox game. Get its players, growth and rough value."],
       ["lookup", "The full read", "What looks good about a game and what to check first."],
-      ["board", "Today's board", "The young games growing fastest today, scored out of 100."]
+      ["board", "Today's board", "Young games scored on how likely they are to keep their players."]
     ]],
     ["See what happens next", [
       ["track", "Track record", "How every Monday's picks did, good or bad."],

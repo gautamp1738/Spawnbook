@@ -40,14 +40,17 @@
     </div>
     <div class="c-r stack tr-how">
       <p>"Players" is the live player count at our daily reading, about 2:30 PM Pacific. One reading can swing with the time of day or a weekend, so we compare medians: half the games did better than the number shown, half did worse.</p>
-      <p>"Others that made the cut" are the games that passed the same filters that day (under four months old, 500 to 15,000 players, rated 85% or better) but didn't score high enough for the board. If our picks beat them, the scoring is finding something the filters alone don't.</p>
+      <p>"Others that made the cut" are the games that passed the same filters that day (under four months old, 500 to 15,000 players, rated 85% or better) but didn't score high enough for the board. If our picks beat them, the scoring is finding something the filters alone don't. We changed the score in January 2027, so each score has its own results, and we keep logging what the first one would have picked to compare them fairly.</p>
       <p class="small muted" id="tr-updated"></p>
     </div>
   </section>
 
   <section class="sec wrap" aria-labelledby="cp-h">
     <h2 id="cp-h" class="sr-only">Results at each checkpoint</h2>
+    <h3 class="form-h" style="margin-bottom: 1rem">Our first score, October 23 to December 28, 2026</h3>
     <div class="cps" id="cps"></div>
+    <h3 class="form-h" style="margin: 3rem 0 1rem">Our new score, from January 2027</h3>
+    <div class="cps" id="cps2"></div>
   </section>
 
   <section class="sec wrap" aria-labelledby="b-h">
@@ -108,9 +111,11 @@
   $("tr-updated").textContent = "Updated " + TR.updated + ".";
 
   // Checkpoint summary strip.
-  var oldest = TR.batches.length ? TR.batches[TR.batches.length - 1].d : null;
-  TR.checkpoints.forEach(function (k) {
-    var o = TR.overall[k], box = el("div", "cp");
+  // The current score's results first, then the first score's (Oct 23 to Dec 28, 2026).
+  var firstNew = null; TR.batches.forEach(function (b) { if (b.model === 2) firstNew = b.d; });
+  var firstOld = null; TR.batches.forEach(function (b) { if (b.model !== 2) firstOld = b.d; });
+  function summary(boxId, O, oldest) { TR.checkpoints.forEach(function (k) {
+    var o = O[k], box = el("div", "cp");
     box.appendChild(el("h3", "cp-h", NAMES[k]));
     if (!o || !o.picks || o.picks.playersMedian == null) {
       box.appendChild(el("p", "cp-big muted", "–"));
@@ -123,19 +128,22 @@
       var dl = el("dl", "cp-dl small");
       function row(t, v) { var d = el("div"); d.appendChild(el("dt", null, t)); d.appendChild(el("dd", null, v)); dl.appendChild(d); }
       row("Others that made the cut", o.others && o.others.playersMedian != null ? signed(o.others.playersMedian) : "Not logged yet");
+      if (o.old && o.old.playersMedian != null) row("Our first score's picks, same days", signed(o.old.playersMedian));
       row("Picks that grew", o.picks.upShare != null ? o.picks.upShare + "% of " + o.picks.measured : "–");
       row("Grew 5× or more", String(o.picks.hits || 0) + (o.others && o.others.measured ? " (others: " + (o.others.hits || 0) + " of " + o.others.measured + ")" : ""));
       if (o.picks.visitsMedian != null) row("Visits a day vs. at pick", signed(o.picks.visitsMedian));
       row("Based on", o.picks.n + " picks from " + o.batches + (o.batches === 1 ? " Monday" : " Mondays"));
       box.appendChild(dl);
     }
-    $("cps").appendChild(box);
-  });
+    $(boxId).appendChild(box);
+  }); }
+  summary("cps2", TR.overall2 || {}, firstNew);
+  summary("cps", TR.overall, firstOld);
 
   // One block per Monday.
   TR.batches.forEach(function (b) {
     var sec = el("section", "batch");
-    var h = el("h3", "batch-h", "Picked " + b.label);
+    var h = el("h3", "batch-h", "Picked " + b.label + (b.model === 2 ? "" : ", first score"));
     sec.appendChild(h);
     if (!b.shown) {
       sec.appendChild(el("p", null, b.n + " games. These are this week's picks. Names and results appear here on " + b.showOn + "."));

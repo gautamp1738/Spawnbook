@@ -46,17 +46,27 @@ for (const k of CHECKS) {
 
 // Our picks against the market: games on our board the first Monday they were logged, and games that
 // passed the same filters that day but scored too low. The first batch logged no others, so it's out.
-const vs = {};
-for (const k of CHECKS) {
+// The score changed in January 2027, so each score has its own comparison: vs for the first one and
+// vs2 for the current one, where a game counts from the first Monday that score logged it.
+function compare(model) {
+ const vs = {}, seen = new Map();
+ for (const b of track.batches) {
+  if ((b.model || 1) !== model) continue;
+  for (const u of b.picks.map((p) => p.uid).concat(b.pool || [])) if (!seen.has(String(u)) && b.at0[u] && b.at0[u][1] > 0) seen.set(String(u), b);
+ }
+ for (const k of CHECKS) {
   const side = { picks: [], others: [] };
-  for (const x of ratios[k] || []) {
-    const b = first.get(x.u);
-    if (!(b.pool || []).length) continue;
-    side[b.picks.some((p) => String(p.uid) === x.u) ? "picks" : "others"].push(x.kept);
+  for (const [u, b] of seen) {
+    const r = b.cp[k] && b.cp[k].r[u];
+    if (!(b.pool || []).length || !r || r[1] == null) continue;
+    side[b.picks.some((p) => String(p.uid) === u) ? "picks" : "others"].push((r[1] / b.at0[u][1]) * 100);
   }
   if (side.picks.length < 30 || side.others.length < 30) continue;
   vs[k] = { picks: Math.round(quantile(side.picks, 0.5)), others: Math.round(quantile(side.others, 0.5)), nPicks: side.picks.length, nOthers: side.others.length };
+ }
+ return vs;
 }
+const vs = compare(1), vs2 = compare(2);
 
 // The ones that beat the odds: most players gained over four weeks, among games still over 500.
 const info = (u) => { const g = index[u] || (index.games && index.games[u]); return g ? { name: g.n, pid: g.p } : null; };
@@ -65,6 +75,6 @@ const grew = (ratios[28] || []).filter((x) => x.kept >= 100 && x.to >= 500).sort
   .map(({ x, g }) => ({ name: g.name, pid: g.pid, from: x.from, to: x.to }));
 
 const last = track.batches[track.batches.length - 1];
-const out = { since: track.batches[0].d, updated: read("pipeline/last-run.json").at.slice(0, 10), lastBatch: last.d, games: first.size, at, vs, grew };
+const out = { since: track.batches[0].d, updated: read("pipeline/last-run.json").at.slice(0, 10), lastBatch: last.d, games: first.size, at, vs, vs2, grew };
 fs.writeFileSync(new URL("public/findings.js", root), "/* What happened to every young game we've followed. Built by pipeline/findings.mjs. */\nwindow.FD = " + JSON.stringify(out) + ";\n");
 console.log(JSON.stringify(out, null, 1));

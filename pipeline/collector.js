@@ -329,8 +329,10 @@ window.BRC = (function () {
         at0[r.uid] = [r.visits, r.playing, r.g.favoritedCount, v.upVotes || 0, v.downVotes || 0, Math.round(r.pace)];
       });
       board.forEach(function (r) { peak[r.uid] = [r.playing, today]; });
+      // The games the first score would have picked today, under its own rules.
+      var old = pool.filter(function (r) { return !r.ip && !r.flags.length && r.old >= 55; }).sort(function (a, b) { return b.old - a.old || b.playing - a.playing; }).slice(0, 50).map(function (r) { return r.uid; });
       tr.batches.push({
-        d: today, t: now.toISOString(),
+        d: today, t: now.toISOString(), model: 2, old: old,
         picks: board.map(function (r, i) { return { uid: r.uid, pid: r.pid, name: r.name, rank: i + 1, score: r.score }; }),
         pool: rest.map(function (r) { return r.uid; }), at0: at0, cp: {}, peak: peak
       });
@@ -397,19 +399,21 @@ window.BRC = (function () {
   function trackPublic(now, tr) {
     var SHOW_AFTER = 6.5;
     var ageOf = function (b) { return (now - new Date(b.t)) / 864e5; };
-    var overall = {};
-    CPS.forEach(function (k) {
-      var withK = tr.batches.filter(function (b) { return b.cp[k] && ageOf(b) >= SHOW_AFTER; });
+    // One summary per score: the first one's picks (Oct 23 to Dec 28, 2026) and the current one's.
+    var overall = {}, overall2 = {};
+    [[1, overall], [2, overall2]].forEach(function (z) { CPS.forEach(function (k) {
+      var withK = tr.batches.filter(function (b) { return (b.model || 1) === z[0] && b.cp[k] && ageOf(b) >= SHOW_AFTER; });
       if (!withK.length) return;
-      overall[k] = {
+      z[1][k] = {
+        old: z[0] === 2 ? summarize(withK.map(function (b) { return groupStats(b, b.old || [], b.cp[k]); })) : null,
         batches: withK.length,
         picks: summarize(withK.map(function (b) { return groupStats(b, b.picks.map(function (p) { return p.uid; }), b.cp[k]); })),
         others: summarize(withK.filter(function (b) { return b.pool.length; }).map(function (b) { return groupStats(b, b.pool, b.cp[k]); }))
       };
-    });
+    }); });
     var batches = tr.batches.slice().reverse().map(function (b) {
       var age = ageOf(b), shown = age >= SHOW_AFTER;
-      var o = { d: b.d, label: pLabel(new Date(b.d + "T12:00:00Z")), days: Math.floor(age), shown: shown, n: b.picks.length, others: b.pool.length,
+      var o = { d: b.d, label: pLabel(new Date(b.d + "T12:00:00Z")), days: Math.floor(age), shown: shown, model: b.model || 1, n: b.picks.length, others: b.pool.length,
         showOn: pLabel(new Date(new Date(b.d + "T12:00:00Z").getTime() + 7 * 864e5)), checkpoints: {} };
       if (!shown) return o;
       CPS.forEach(function (k) {
@@ -434,7 +438,7 @@ window.BRC = (function () {
       });
       return o;
     });
-    return { updated: pLabel(now), checkpoints: CPS, overall: overall, batches: batches };
+    return { updated: pLabel(now), checkpoints: CPS, overall: overall, overall2: overall2, batches: batches };
   }
 
   // ---------- Weekly report ----------
@@ -632,11 +636,14 @@ window.BRC = (function () {
       var gk = Object.keys(s).find(function (k) { return k.indexOf("trending-in-") === 0; });
       var hrs = (now - new Date(g.updated)) / 3.6e6;
       var wave = WAVE.test(g.name);
+      // Players now as a share of the most we've seen at any daily reading. Null until there's an earlier one.
+      var top = 0; prior.forEach(function (s) { var a = s.g[g.id]; if (a && a[1] > top) top = a[1]; });
+      var hold = top ? g.playing / Math.max(top, g.playing) : null;
       var shape = ((STAIR[g.genre_l1] && !wave) || /fish/i.test(g.name)) ? "staircase" : "rocket";
       return {
         g: g, uid: g.id, pid: g.rootPlaceId, name: g.name, creator: (g.creator && g.creator.name) || "", cid: g.creator && g.creator.id, ctype: g.creator && g.creator.type,
         ver: g.creator && g.creator.hasVerifiedBadge, genre: g.genre_l1 || "", genre2: g.genre_l2 || "", age: age, playing: g.playing, visits: g.visits,
-        life: life, pace: pace, fresh: fresh, accel: accel, pgrowth7: pgrowth7, mult: mult, decay: decay,
+        life: life, pace: pace, fresh: fresh, accel: accel, pgrowth7: pgrowth7, hold: hold, mult: mult, decay: decay,
         sess: g.playing * 1440 / pace, like: like, favk: g.favoritedCount / Math.max(g.visits, 1) * 1000, vk: (up + down) / Math.max(g.visits, 1) * 1000,
         hrs: hrs, U: s["up-and-coming"] || 0, T: s["top-trending"] || 0, E: s["top-earning"] || 0, R: s["top-revisited"] || 0, Gk: gk ? s[gk] : 0,
         sorts: s, wave: wave, shape: shape, ip: ipOf(g.name)
@@ -644,6 +651,8 @@ window.BRC = (function () {
     });
 
     var pool = rows.filter(function (r) { return r.playing >= 500 && r.playing <= 15000 && r.age <= 120 && r.like >= 0.85 && r.pace > 0; });
+    // The first score, used for the board until January 1, 2027. It no longer ranks anything: it only
+    // names the games it would have picked each Monday, so the track record can compare the two scores.
     function rawParts(r, members) {
       // Top Trending earns nothing: in the first track-record check (Oct 23 picks, 3 days on),
       // picks on Top Trending fell 30% against 4% for the rest. It marks a game near its peak,
@@ -665,14 +674,27 @@ window.BRC = (function () {
       if (AFK.test(r.name)) flags.push("Name suggests AFK or free-item rewards");
       return { mom: mom, st: st, lo: lo, og: og, mon: mon, deal: deal, own: own, flags: flags };
     }
-    // Scores a list of games against each other: momentum and stickiness are percentiles within the list.
+    // The score, out of 100, is about staying power. Three parts:
+    //   55  age, as a percentile of the day's list. Games that have already lasted tend to keep lasting
+    //   30  how close players are to the most we've seen, as a percentile (half marks with no history)
+    //   15  any genre but Simulation, which faded fastest
+    // Chosen on January 1, 2027 by testing every public signal we collect against what happened to the
+    // games logged on nine Mondays (Oct 26 to Dec 28, 2026). On those, the 50 or so best by this score
+    // kept a median 47% of their players after four weeks against 27% for the rest; the first score's
+    // picks kept 33%. That's a test on past data, so the track record starts again for it. Momentum,
+    // minutes per visit, rating, favorites, votes, updates and earnings rank added nothing we could rely
+    // on, so they're shown on the board but not scored.
     function scoreAll(members, list) {
       list = list || pool;
       var parts = list.map(function (r) { return rawParts(r, members[r.uid] && members[r.uid].members); });
       var pm = pct(parts.map(function (p) { return p.mom; })), ps = pct(parts.map(function (p) { return p.st; }));
+      var pa = pct(list.map(function (r) { return r.age; }));
+      var known = list.filter(function (r) { return r.hold != null; }), ph = pct(known.map(function (r) { return r.hold; }));
+      var holdOf = {}; known.forEach(function (r, i) { holdOf[r.uid] = ph[i]; });
       list.forEach(function (r, i) {
         var p = parts[i];
-        r.comp = [Math.round(pm[i] * 25), Math.round(ps[i] * 25), Math.round(p.lo), Math.round(p.og), p.mon, p.deal];
+        r.old = Math.round(pm[i] * 25) + Math.round(ps[i] * 25) + Math.round(p.lo) + Math.round(p.og) + p.mon + p.deal - p.flags.length * 5;
+        r.comp = [Math.round(pa[i] * 55), Math.round((holdOf[r.uid] != null ? holdOf[r.uid] : 0.5) * 30), r.genre === "Simulation" ? 0 : 15];
         r.score = r.comp.reduce(function (a, b) { return a + b; }, 0) - p.flags.length * 5;
         r.flags = p.flags; r.own = p.own;
       });
